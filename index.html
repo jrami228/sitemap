@@ -1,0 +1,2352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Environmental Site Mapper</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        :root {
+            --primary: #0f172a;
+            --accent: #2563eb;
+            --warning: #f59e0b;
+            --success: #059669;
+            --danger: #ef4444;
+            --sidebar-width: 350px;
+            --zoom-scale: 1;
+            --label-fs: 23px;
+        }
+        body, html { margin: 0; padding: 0; height: 100%; font-family: 'Inter', system-ui, sans-serif; background: #eceef1; overflow: hidden; }
+
+        #app { display: flex; height: 100dvh; flex-direction: row; position: relative; }
+
+        #sidebar {
+            width: var(--sidebar-width);
+            background: #fff;
+            border-right: 1px solid #cbd5e1;
+            display: flex;
+            flex-direction: column;
+            z-index: 2000;
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        @media (max-width: 768px) {
+            #app { flex-direction: column; }
+            #sidebar {
+                width: 100%; height: 75dvh; position: fixed; bottom: 0;
+                border-right: none; border-top: 1px solid #cbd5e1;
+                border-radius: 24px 24px 0 0; box-shadow: 0 -10px 25px rgba(0,0,0,0.1);
+                transform: translateY(0);
+            }
+            #sidebar.collapsed { transform: translateY(100%); }
+            .mobile-handle-container { display: flex; width: 100%; justify-content: center; padding: 12px 0; cursor: pointer; }
+            .mobile-handle { width: 50px; height: 6px; background: #cbd5e1; border-radius: 10px; }
+        }
+        .header { background: var(--primary); color: white; padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; }
+        .header h1 { margin: 0; font-size: 1.1rem; }
+
+        .scroll-area { flex-grow: 1; overflow-y: auto; padding: 15px; }
+        .step { margin-bottom: 20px; border-bottom: 1px solid #f1f5f9; padding-bottom: 15px; }
+        .step-title { font-weight: 700; font-size: 0.8rem; color: #64748b; text-transform: uppercase; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+
+        .input-group { margin-bottom: 12px; }
+        label { display: block; font-size: 0.75rem; font-weight: 600; color: #334155; margin-bottom: 4px; }
+        input, select, .btn { width: 100%; padding: 12px; border-radius: 8px; font-size: 1rem; box-sizing: border-box; }
+        input, select { border: 1px solid #cbd5e1; outline-color: var(--accent); }
+
+        .btn { border: none; font-weight: 600; cursor: pointer; transition: opacity 0.2s; margin-top: 5px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+        .btn:hover { opacity: 0.85; }
+        .btn-primary { background: var(--accent); color: white; }
+        .btn-outline { background: white; border: 1px solid #cbd5e1; color: #334155; }
+        .btn-danger-outline { background: white; border: 1px solid var(--danger); color: var(--danger); }
+        .btn-pdf { background: var(--danger); color: white; }
+
+        .custom-select-container { position: relative; width: 100%; }
+        .custom-select-trigger { display: flex; align-items: center; gap: 10px; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; background: white; cursor: pointer; font-size: 1rem; }
+        .custom-select-options { position: absolute; bottom: 100%; left: 0; right: 0; background: white; border: 1px solid #cbd5e1; border-radius: 8px; z-index: 2100; display: none; max-height: 250px; overflow-y: auto; box-shadow: 0 -4px 12px rgba(0,0,0,0.1); margin-bottom: 5px; }
+        .custom-select-options.open { display: block; }
+        .custom-option { display: flex; align-items: center; gap: 10px; padding: 10px; cursor: pointer; transition: background 0.1s; font-size: 0.9rem; }
+        .custom-option:hover { background: #f1f5f9; }
+
+        #map-container { flex-grow: 1; position: relative; background: #1e293b; z-index: 1; }
+        #map { height: 100%; width: 100%; cursor: crosshair; }
+
+        .fab { display: none; position: fixed; background: var(--primary); color: white; width: 56px; height: 56px; border-radius: 50%; justify-content: center; align-items: center; box-shadow: 0 4px 12px rgba(0,0,0,0.3); z-index: 1500; cursor: pointer; border: none; }
+        #fab-menu-toggle { right: 20px; bottom: 20px; }
+        @media (max-width: 768px) { .fab { display: flex; } #app:not(.sidebar-hidden) #fab-menu-toggle { display: none; } }
+
+        #modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15,23,42,0.7); z-index: 10000; justify-content: center; align-items: center; padding: 20px; box-sizing: border-box; }
+        .modal-box { background: white; width: 100%; max-width: 320px; border-radius: 16px; padding: 24px; text-align: center; }
+        .modal-buttons { display: flex; gap: 10px; margin-top: 20px; }
+
+        /* ── Marker Styles ── */
+        .custom-marker-wrapper {
+            position: relative; display: block;
+            width: 0; height: 0; overflow: visible;
+            transform: scale(var(--zoom-scale, 1));
+            transform-origin: center;
+        }
+        .marker-svg-container {
+            position: absolute; top: 0; left: 0;
+            transform: translate(-50%, -50%);
+            z-index: 5; pointer-events: none;
+        }
+        /* Callout leader line (absolutely positioned, rotated) */
+        .callout-leader {
+            position: absolute; left: 0; top: 0;
+            height: 2px; background: #000;
+            box-shadow: 0 0 0 1px #fff;
+            transform-origin: 0 50%;
+            pointer-events: none;
+        }
+        /* Callout label */
+        /* Callout label stack — the draggable container */
+        .callout-label-stack {
+            position: absolute;
+            display: flex; flex-direction: column; align-items: stretch;
+            cursor: move; pointer-events: auto; user-select: none;
+            box-shadow: 1px 1px 3px rgba(0,0,0,0.3);
+        }
+        /* Individual row inside the stack */
+        .callout-row {
+            background: white; border: 1px solid #000;
+            padding: 2px 6px;
+            font-size: var(--label-fs); font-weight: 800; color: black;
+            white-space: nowrap; text-align: left;
+            outline: 1.5px solid white; outline-offset: -1px;
+        }
+        .callout-row:first-child { border-radius: 3px 3px 0 0; background: #fef08a; }
+        .callout-row:last-child  { border-radius: 0 0 3px 3px; }
+        .callout-row:only-child  { border-radius: 3px; }
+        .callout-row + .callout-row { border-top: none; }
+
+        /* ── Note Box Styles ── */
+        .comment-box-wrapper {
+            position: relative; background: white; border: 2px solid #000;
+            box-shadow: 3px 3px 12px rgba(0,0,0,0.25);
+            display: flex; flex-direction: column;
+            pointer-events: auto; border-radius: 4px;
+            transform: scale(var(--zoom-scale, 1));
+            transform-origin: top left;
+            transition: border-color 0.2s;
+            overflow: visible;
+        }
+        .comment-box-wrapper:focus-within { border-color: var(--accent); z-index: 200 !important; }
+        .comment-box-content {
+            border: none; width: 100%; flex: 1 1 auto; min-height: 0;
+            font-size: 14px; font-weight: 600; outline: none; background: transparent;
+            padding: 12px 10px 10px; box-sizing: border-box; line-height: 1.4;
+            overflow-y: auto; resize: none; font-family: inherit;
+        }
+        .comment-control {
+            position: absolute; z-index: 110;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .comment-drag-handle {
+            top: -16px; left: -16px; width: 32px; height: 32px;
+            background: var(--accent); border-radius: 50%;
+            color: #fff; border: 2px solid #fff; cursor: move; font-size: 14px;
+        }
+        .comment-resize-handle {
+            bottom: 0; right: 0; width: 28px; height: 28px;
+            background: #f1f5f9; border-top: 2px solid #333; border-left: 2px solid #333;
+            cursor: nwse-resize; border-radius: 0 0 3px 0;
+        }
+        .comment-delete {
+            top: -16px; right: -16px; width: 32px; height: 32px;
+            background: var(--danger); border-radius: 50%;
+            color: #fff; border: 2px solid #fff; font-size: 20px;
+            cursor: pointer; line-height: 1;
+        }
+
+        /* ── Highlight Markup Styles ── */
+        .highlight-wrapper {
+            position: relative;
+            pointer-events: auto;
+            transform: scale(var(--zoom-scale, 1));
+            transform-origin: top left;
+            cursor: move;
+            border-radius: 2px;
+        }
+        .highlight-wrapper.erase-mode { cursor: crosshair; }
+        .highlight-fill {
+            position: absolute; inset: 0;
+            border-radius: 2px; pointer-events: none;
+        }
+
+        /* ── Standalone COC Label Box ── */
+        .coc-box-stack {
+            position: relative;
+            width: max-content;
+            display: flex; flex-direction: column; align-items: stretch;
+            cursor: move; pointer-events: auto; user-select: none;
+            box-shadow: 1px 1px 3px rgba(0,0,0,0.3);
+            transform: scale(var(--zoom-scale, 1));
+            transform-origin: top left;
+        }
+        .coc-box-stack .callout-row:first-child { background: white; border-radius: 3px 3px 0 0; }
+        .coc-box-delete {
+            position: absolute; top: -14px; right: -14px;
+            width: 26px; height: 26px;
+            background: var(--danger); border-radius: 50%;
+            color: #fff; border: 2px solid #fff; font-size: 16px; line-height: 1;
+            cursor: pointer; display: none; align-items: center; justify-content: center;
+            z-index: 110;
+        }
+        .coc-box-stack:hover .coc-box-delete { display: flex; }
+
+        /* ── Mapped Data Points: inline editor ── */
+        .well-name-edit { display:inline-block; cursor:text; border-bottom:1px dashed #94a3b8; }
+        .well-name-input {
+            width: 100%; padding: 2px 4px; font-size: 0.85rem; font-weight: 600;
+            border: 1px solid var(--accent); border-radius: 4px; box-sizing: border-box;
+        }
+        .point-editor {
+            background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px;
+            padding: 8px 10px; margin: 4px 0 10px;
+        }
+        .point-editor .pe-label { font-size: 0.65rem; font-weight: 700; color: #64748b; text-transform: uppercase; margin: 2px 0 4px; }
+        .pe-swatches { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px; }
+        .pe-swatch { width:24px; height:24px; border-radius:50%; cursor:pointer; border:2px solid #fff; box-shadow:0 0 0 1px #cbd5e1; }
+        .pe-swatch.active { box-shadow:0 0 0 2px var(--accent); }
+        .pe-icons { display:flex; gap:6px; flex-wrap:wrap; }
+        .pe-icon { width:30px; height:30px; padding:3px; border:1px solid #cbd5e1; border-radius:6px; cursor:pointer; background:#fff; box-sizing:border-box; }
+        .pe-icon.active { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); }
+
+        /* ── Markup toolbar (highlight + eraser) ── */
+        .markup-controls { display:flex; gap:8px; align-items:flex-end; margin-top:8px; }
+        .hl-color-dot { width:18px; height:18px; border-radius:50%; border:2px solid #fff; box-shadow:0 0 0 1px #cbd5e1; }
+        .btn-eraser.active { background: var(--warning); color:#fff; border-color: var(--warning); }
+        /* Toggle buttons that "stay pushed" while a placement/draw mode is active */
+        .btn-toggle.active {
+            background: var(--accent); color:#fff; border-color: var(--accent);
+            box-shadow: inset 0 2px 5px rgba(0,0,0,0.3);
+        }
+        .btn.pressed { box-shadow: inset 0 2px 5px rgba(0,0,0,0.35); }
+        /* Live rubber-band rectangle while drawing a highlight on the map */
+        #hl-draw-preview {
+            position: absolute; pointer-events: none; z-index: 1400;
+            border: 1.5px dashed rgba(0,0,0,0.55); border-radius: 2px; display: none;
+        }
+        /* Crosshair cursor on the map while in a placement/draw mode */
+        #map.placing { cursor: crosshair !important; }
+
+        #loading-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(15,23,42,0.9); color: white;
+            display: none; align-items: center; justify-content: center; z-index: 9999;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .spinner { width: 40px; height: 40px; border: 4px solid #fff; border-top-color: transparent; border-radius: 50%; animation: spin 1s linear infinite; }
+
+        .well-list-item { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid #f1f5f9; }
+        .well-list-item:last-child { border-bottom: none; }
+        .well-icon-btn { background: none; border: none; cursor: pointer; font-size: 0.8rem; padding: 2px 4px; color: var(--accent); }
+        .well-del-btn { background: none; border: 1px solid var(--danger); color: var(--danger); border-radius: 4px; cursor: pointer; font-size: 0.7rem; padding: 2px 6px; flex-shrink: 0; }
+
+        /* ── Map overlays (tally table + legend + info box) ── */
+        /* These are Leaflet markers — they live in map-space and scale/pan with the map */
+        .overlay-wrapper {
+            transform: scale(var(--zoom-scale, 1));
+            transform-origin: top left;
+            background: white;
+            border: 1.5px solid #334155;
+            display: inline-block;
+            box-shadow: 2px 2px 8px rgba(0,0,0,0.2);
+            font-family: 'Inter', system-ui, sans-serif;
+            pointer-events: auto;   /* override Leaflet's pointer-events:none on icon container */
+        }
+        .overlay-table {
+            border-collapse: collapse; font-size: var(--label-fs);
+            font-weight: 600; white-space: nowrap;
+        }
+        .overlay-table td, .overlay-table th {
+            border: 1px solid #334155; padding: 3px 8px;
+        }
+        .tally-yellow { background: #fef08a !important; }
+
+        /* No-map placeholder */
+        #map-placeholder {
+            position: absolute; inset: 0;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            color: #475569; gap: 12px; pointer-events: none;
+        }
+        #map-placeholder svg { opacity: 0.3; }
+        #map-placeholder p { margin: 0; font-size: 0.9rem; opacity: 0.6; }
+    </style>
+</head>
+<body class="sidebar-hidden">
+
+<div id="loading-overlay">
+    <div style="text-align:center;">
+        <div class="spinner"></div>
+        <p id="loading-text" style="margin-top:15px; font-weight:600;">Processing...</p>
+    </div>
+</div>
+
+<div id="modal-overlay">
+    <div class="modal-box">
+        <h3 style="margin:0 0 8px;">Clear All Markups?</h3>
+        <p style="color:#64748b;margin:0;">This will permanently remove all plotted points and notes from the current session.</p>
+        <div class="modal-buttons">
+            <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+            <button class="btn btn-primary" style="background:var(--danger);" onclick="confirmClear()">Clear All</button>
+        </div>
+    </div>
+</div>
+
+<div id="app" class="sidebar-hidden">
+    <div id="sidebar" class="collapsed">
+        <div class="mobile-handle-container" onclick="toggleSidebar(false)">
+            <div class="mobile-handle"></div>
+        </div>
+        <div class="header">
+            <h1>Site Mapper</h1>
+            <span onclick="toggleSidebar(false)" style="cursor:pointer;font-size:1.2rem;">✕</span>
+        </div>
+        <div class="scroll-area">
+
+            <div class="step">
+                <span class="step-title">1. Base Map Setup</span>
+                <input type="file" id="map-upload" accept="image/*,application/pdf" style="display:none;" onchange="handleFileUpload(event)">
+                <button class="btn btn-outline" onclick="document.getElementById('map-upload').click()">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                    Upload Map (PDF / Image)
+                </button>
+                <div id="img-status" style="font-size:0.7rem;color:#64748b;margin-top:6px;">No map loaded.</div>
+            </div>
+
+            <div class="step">
+                <span class="step-title">Facility Information</span>
+                <div class="input-group">
+                    <label>FDEP Facility ID</label>
+                    <input type="text" id="fdep-id" placeholder="e.g., 138504444">
+                </div>
+            </div>
+
+            <div class="step">
+                <span class="step-title">Plotting Configuration</span>
+                <div class="input-group">
+                    <label>Point ID</label>
+                    <input type="text" id="p-id" value="MW-1">
+                </div>
+                <div class="input-group">
+                    <label>Marker Color</label>
+                    <select id="p-color" onchange="updateIconPreviews()">
+                        <option value="red">Red</option>
+                        <option value="blue">Blue</option>
+                        <option value="green">Green</option>
+                        <option value="black">Black</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label>Marker Icon</label>
+                    <div class="custom-select-container">
+                        <div id="icon-trigger" class="custom-select-trigger" onclick="toggleIconDropdown()">
+                            <div id="current-icon-svg" style="width:20px;height:20px;display:flex;flex-shrink:0;"></div>
+                            <span id="current-icon-text">Select Icon</span>
+                        </div>
+                        <div id="icon-options" class="custom-select-options"></div>
+                    </div>
+                </div>
+                <div style="margin-top:15px;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+                        <label style="font-size:0.7rem;font-weight:700;color:#64748b;margin:0;">
+                            BASE SIZE: <span id="size-val">24</span>px
+                        </label>
+                        <button class="btn btn-danger-outline" style="width:auto;padding:4px 8px;font-size:0.7rem;margin-top:0;" onclick="requestClear()">CLEAR ALL</button>
+                    </div>
+                    <input type="range" id="p-size" min="4" max="100" value="24" style="width:100%;" oninput="updateSizeDisplay(this.value)">
+                </div>
+                <div style="margin-top:12px;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+                        <label style="font-size:0.7rem;font-weight:700;color:#64748b;margin:0;">
+                            LABEL SIZE: <span id="font-size-val">23</span>px
+                        </label>
+                    </div>
+                    <input type="range" id="label-font-size" min="8" max="38" value="23" style="width:100%;" oninput="updateFontSize(this.value)">
+                </div>
+            </div>
+
+            <div class="step">
+                <span class="step-title">Annotations</span>
+
+                <!-- Three checkboxes grouped together -->
+                <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin-bottom:6px;">
+                    <input type="checkbox" id="coc-toggle" style="width:auto;padding:0;margin:0;cursor:pointer;" onchange="toggleCocPanel(this.checked)">
+                    <span style="font-size:0.75rem;font-weight:700;color:#334155;">COCs</span>
+                </label>
+                <div id="coc-panel" style="display:none;margin:0 0 10px;border:1px solid #cbd5e1;border-radius:8px;padding:8px 10px;background:#f8fafc;">
+                    <div id="coc-list"></div>
+                </div>
+                <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin-bottom:6px;">
+                    <input type="checkbox" id="hide-cocs-toggle" style="width:auto;padding:0;margin:0;cursor:pointer;" onchange="toggleHideCocs(this.checked)">
+                    <span style="font-size:0.75rem;font-weight:700;color:#334155;">Hide COCs on Map</span>
+                </label>
+                <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin-bottom:12px;">
+                    <input type="checkbox" id="tally-hide-toggle" style="width:auto;padding:0;margin:0;cursor:pointer;" onchange="toggleHideTally(this.checked)">
+                    <span style="font-size:0.75rem;font-weight:700;color:#334155;">Hide COC Totals Table</span>
+                </label>
+
+                <!-- Buttons below the three checkboxes -->
+                <button class="btn btn-outline" onclick="addCommentBox()">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+                    Add New Note Box
+                </button>
+                <button class="btn btn-outline btn-toggle" id="coc-label-btn" onclick="toggleCocPlaceMode()">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                    Add COC Label (only)
+                </button>
+                <p style="font-size:0.7rem;color:#94a3b8;margin:6px 0 8px;line-height:1.4;">
+                    Note boxes appear at map center; drag to reposition, corner-grip to resize.
+                    Click <b>Add COC Label</b> (turns blue) then click the map to drop labels.
+                </p>
+
+                <!-- Highlight + eraser controls -->
+                <div class="markup-controls">
+                    <button class="btn btn-outline" id="highlight-btn" style="flex:1;margin-top:0;" onclick="toggleHighlightDraw()">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l-4 4v3h3l4-4"/><path d="M22 2 12 12"/><path d="m15 5 4 4"/><path d="M13.5 6.5 17.5 10.5 21 7 17 3z"/></svg>
+                        Highlight
+                    </button>
+                    <button class="btn btn-eraser btn-outline" id="eraser-btn" style="width:auto;margin-top:0;padding:12px 14px;" onclick="toggleEraser()" title="Toggle eraser, then click a highlight to delete it">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 21-4.3-4.3a1 1 0 0 1 0-1.4L13 5a2 2 0 0 1 3 0l5 5a2 2 0 0 1 0 3l-9 9"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg>
+                    </button>
+                </div>
+                <p style="font-size:0.7rem;color:#94a3b8;margin:6px 0 8px;line-height:1.4;">
+                    Click <b>Highlight</b> (takes the chosen color), then click-drag on the map to draw a transparent box (always 50% transparency). Use the eraser to remove highlights — click and drag across highlights to erase them.
+                </p>
+                <div style="display:flex;gap:10px;align-items:center;margin-top:8px;">
+                    <div style="flex:0 0 auto;">
+                        <label style="font-size:0.65rem;margin-bottom:2px;">Highlight Color</label>
+                        <select id="hl-color" style="padding:6px;font-size:0.85rem;" onchange="updateHlPreview()">
+                            <option value="#fde047">Yellow</option>
+                            <option value="#86efac">Green</option>
+                            <option value="#f9a8d4">Pink</option>
+                            <option value="#93c5fd">Blue</option>
+                            <option value="#fdba74">Orange</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div id="well-list" class="step">
+                <span class="step-title">Mapped Data Points</span>
+                <p style="font-size:0.75rem;color:#94a3b8;text-align:center;margin:10px 0;">
+                    No points plotted.<br>Click the map to add.
+                </p>
+            </div>
+        </div>
+
+        <div style="padding:15px;border-top:1px solid #e2e8f0;gap:8px;display:flex;flex-direction:column;">
+            <button class="btn btn-pdf" onclick="generatePDF()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                Generate PDF
+            </button>
+            <button class="btn btn-primary" style="background:var(--success);" onclick="exportApp()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                Save Session (.html)
+            </button>
+        </div>
+    </div>
+
+    <div id="map-container">
+        <div id="map"></div>
+        <div id="hl-draw-preview"></div>
+        <div id="map-placeholder">
+            <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/>
+                <line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/>
+            </svg>
+            <p>Upload a site map to begin plotting</p>
+        </div>
+        <button id="fab-menu-toggle" class="fab" onclick="toggleSidebar(true)">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="18" x2="20" y2="18"/>
+            </svg>
+        </button>
+    </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════ -->
+<!-- STATE — replaced on Save Session export            -->
+<!-- ═══════════════════════════════════════════════════ -->
+<script id="app-state">
+    var state = {
+        imageUri: null, imgWidth: 0, imgHeight: 0,
+        origPdfWidth: 0, origPdfHeight: 0,
+        points: [], comments: [], highlights: [], cocBoxes: [], fdepId: "",
+        referenceZoom: 0, selectedIcon: 'well_quad',
+        tallyLatLng:  null,
+        legendLatLng: null,
+        infoLatLng:   null,
+        showTally: true,
+        hideCocs: false,
+        fontSize: 23,
+        figureLabel: 'Figure 1',
+        legendLabels: {}
+    };
+</script>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+// TEMPLATE CAPTURE — must be the very first statement so we
+// snapshot the clean HTML before Leaflet mutates the DOM.
+// ═══════════════════════════════════════════════════════════════
+const _templateHtml = '<!DOCTYPE html>\n<html lang="en">' + document.documentElement.innerHTML + '</html>';
+
+// ─── PDF.js worker ─────────────────────────────────────────────
+pdfjsLib.GlobalWorkerOptions.workerSrc =
+    'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+// ─── Colour palette ─────────────────────────────────────────────
+const PALETTE = { red: '#cc2200', blue: '#1a56db', green: '#166534', black: '#111827' };
+function getColor(name) { return PALETTE[name] || name; }
+
+// ─── Utilities ──────────────────────────────────────────────────
+function escapeHtml(s) {
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function showLoading(msg) {
+    document.getElementById('loading-text').textContent = msg || 'Processing…';
+    document.getElementById('loading-overlay').style.display = 'flex';
+}
+function hideLoading() { document.getElementById('loading-overlay').style.display = 'none'; }
+
+// ═══════════════════════════════════════════════════════════════
+// ICON GENERATORS
+// ═══════════════════════════════════════════════════════════════
+const iconGenerators = {
+    well_quad: c => `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><circle cx="50" cy="50" r="46" fill="white" stroke="${c}" stroke-width="2"/><path d="M50 50 L50 4 A46 46 0 0 1 96 50 Z" fill="${c}"/><path d="M50 50 L50 96 A46 46 0 0 1 4 50 Z" fill="${c}"/><line x1="50" y1="0" x2="50" y2="100" stroke="${c}" stroke-width="2"/><line x1="0" y1="50" x2="100" y2="50" stroke="${c}" stroke-width="2"/></svg>`,
+    triangle_solid: c => `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M50 8 L92 85 L8 85 Z" fill="${c}"/></svg>`,
+    triangle_outline: c => `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M50 15 L85 80 L15 80 Z" fill="none" stroke="${c}" stroke-width="12" stroke-linejoin="round"/></svg>`,
+    triangle_border: c => `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M50 8 L92 85 L8 85 Z" fill="${c}" stroke="black" stroke-width="8" stroke-linejoin="round"/></svg>`,
+    bullseye_tick: c => `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><circle cx="50" cy="50" r="35" fill="none" stroke="${c}" stroke-width="10"/><line x1="50" y1="5" x2="50" y2="30" stroke="${c}" stroke-width="10" stroke-linecap="round"/><line x1="50" y1="70" x2="50" y2="95" stroke="${c}" stroke-width="10" stroke-linecap="round"/><line x1="5" y1="50" x2="30" y2="50" stroke="${c}" stroke-width="10" stroke-linecap="round"/><line x1="70" y1="50" x2="95" y2="50" stroke="${c}" stroke-width="10" stroke-linecap="round"/></svg>`,
+    crosshair_full: c => `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><circle cx="50" cy="50" r="38" fill="none" stroke="${c}" stroke-width="4"/><circle cx="50" cy="50" r="22" fill="none" stroke="${c}" stroke-width="4"/><circle cx="50" cy="50" r="5" fill="${c}"/><line x1="50" y1="0" x2="50" y2="100" stroke="${c}" stroke-width="4"/><line x1="0" y1="50" x2="100" y2="50" stroke="${c}" stroke-width="4"/></svg>`
+};
+const iconNames = {
+    well_quad: 'Well Symbol (Quadrant)',
+    triangle_solid: 'Triangle (Solid)',
+    triangle_outline: 'Triangle (Outline)',
+    bullseye_tick: 'Bulls Eye (Ticks)',
+    crosshair_full: 'Crosshair (Full)'
+};
+
+// ═══════════════════════════════════════════════════════════════
+// LEAFLET MAP
+// ═══════════════════════════════════════════════════════════════
+var map = L.map('map', {
+    crs: L.CRS.Simple, minZoom: -5, maxZoom: 5,
+    zoomSnap: 0.1, attributionControl: false
+}).setView([0, 0], 0);
+
+var highlightLayer = L.layerGroup().addTo(map);   // highlight markups — sit beneath markers
+var pointLayer   = L.layerGroup().addTo(map);
+var commentLayer = L.layerGroup().addTo(map);
+var cocBoxLayer  = L.layerGroup().addTo(map);     // standalone COC label boxes
+var overlayLayer = L.layerGroup().addTo(map);   // info box, tally, legend — live in map-space
+var _infoMarker = null, _tallyMarker = null, _legendMarker = null;
+var overlay      = null;
+var _isDragging  = false;   // set during any drag; blocks map click from creating a point
+var _eraserMode  = false;   // when true, clicking a highlight deletes it
+var _cocPlaceMode = false;  // when true, clicking the map drops a COC label
+var _hlDrawMode   = false;  // when true, click-drag on the map draws a highlight
+
+// Pane for highlight markups — above everything else so highlights sit on top
+map.createPane('highlightPane');
+map.getPane('highlightPane').style.zIndex = '650';
+
+// Custom pane for overlay markers — sits above the default marker pane (600)
+// so legend/tally always appear in front of note boxes
+map.createPane('overlayMarkerPane');
+map.getPane('overlayMarkerPane').style.zIndex = '620';
+
+map.on('zoom', updateZoomScale);
+
+function updateZoomScale() {
+    if (!state.imageUri) return;
+    const scale = Math.pow(2, map.getZoom() - state.referenceZoom);
+    document.documentElement.style.setProperty('--zoom-scale', scale);
+}
+
+// ── Plot point on map click ─────────────────────────────────────
+map.on('click', function(e) {
+    if (_isDragging) return;          // a drag just ended — do not create a point
+    if (_hlDrawMode)  return;          // highlight draw mode handles its own mouse events
+    if (_eraserMode)  return;          // eraser mode handles its own mouse events
+    if (!state.imageUri) { alert('Please upload a base map first.'); return; }
+
+    // COC-label placement mode: drop a standalone COC label where clicked
+    if (_cocPlaceMode) {
+        placeCocBoxAt(e.latlng);
+        return;
+    }
+
+    const id = document.getElementById('p-id').value.trim();
+    if (!id) { alert('Please enter a Point ID before clicking.'); return; }
+
+    state.points.push({
+        id,
+        color: document.getElementById('p-color').value,
+        size:  parseInt(document.getElementById('p-size').value, 10),
+        icon:  state.selectedIcon,
+        lat:   e.latlng.lat,
+        lng:   e.latlng.lng,
+        callout: { dx: 20, dy: -13 },
+        cocs:  getSelectedCocs()
+    });
+    autoIncrementId();
+    renderAll();
+});
+
+// ═══════════════════════════════════════════════════════════════
+// FILE UPLOAD (PDF + image)
+// ═══════════════════════════════════════════════════════════════
+async function handleFileUpload(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    showLoading('Loading file…');
+    try {
+        if (file.type === 'application/pdf') {
+            showLoading('Rendering PDF page…');
+            const arrayBuffer = await file.arrayBuffer();
+            const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+            const page = await pdf.getPage(1);
+            // Record original page size in PDF points (at scale 1, 1 unit = 1 pt at 72 dpi)
+            const viewport1 = page.getViewport({ scale: 1 });
+            state.origPdfWidth  = viewport1.width;
+            state.origPdfHeight = viewport1.height;
+            // Render at 2.5× for a high-res working canvas
+            const viewport = page.getViewport({ scale: 2.5 });
+            const canvas = document.createElement('canvas');
+            canvas.width  = viewport.width;
+            canvas.height = viewport.height;
+            await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+            state.imageUri  = canvas.toDataURL('image/png');
+            state.imgWidth  = canvas.width;
+            state.imgHeight = canvas.height;
+        } else {
+            // Raster image — assume 96 dpi screen pixels, convert to 72 pt
+            const uri = await new Promise((res, rej) => {
+                const r = new FileReader();
+                r.onload = e => res(e.target.result);
+                r.onerror = () => rej(new Error('File read failed'));
+                r.readAsDataURL(file);
+            });
+            const img = await new Promise((res, rej) => {
+                const i = new Image();
+                i.onload  = () => res(i);
+                i.onerror = () => rej(new Error('Image decode failed'));
+                i.src = uri;
+            });
+            state.imageUri      = uri;
+            state.imgWidth      = img.naturalWidth;
+            state.imgHeight     = img.naturalHeight;
+            state.origPdfWidth  = img.naturalWidth  * 0.75;   // 96dpi → 72pt
+            state.origPdfHeight = img.naturalHeight * 0.75;
+        }
+
+        // Reset annotations and overlays on new map load
+        state.points   = [];
+        state.comments = [];
+        state.highlights = [];
+        state.cocBoxes = [];
+        state.infoLatLng = state.tallyLatLng = state.legendLatLng = null;
+        if (_infoMarker)   { overlayLayer.removeLayer(_infoMarker);   _infoMarker   = null; }
+        if (_tallyMarker)  { overlayLayer.removeLayer(_tallyMarker);  _tallyMarker  = null; }
+        if (_legendMarker) { overlayLayer.removeLayer(_legendMarker); _legendMarker = null; }
+        loadMap();
+        document.getElementById('img-status').textContent = '✓ Loaded: ' + file.name;
+        document.getElementById('map-placeholder').style.display = 'none';
+
+    } catch (err) {
+        console.error(err);
+        alert('Error loading file: ' + err.message);
+        document.getElementById('img-status').textContent = '⚠ Load error.';
+    } finally {
+        hideLoading();
+        event.target.value = ''; // allow re-upload of same file
+    }
+}
+
+function loadMap() {
+    if (overlay) map.removeLayer(overlay);
+    const bounds = [[0, 0], [state.imgHeight, state.imgWidth]];
+    overlay = L.imageOverlay(state.imageUri, bounds).addTo(map);
+    map.fitBounds(bounds, { padding: [20, 20] });
+    state.referenceZoom = map.getZoom();
+    updateZoomScale();
+    renderAll();
+}
+
+// ═══════════════════════════════════════════════════════════════
+// RENDER ALL
+// ═══════════════════════════════════════════════════════════════
+function renderAll() {
+    highlightLayer.clearLayers();
+    pointLayer.clearLayers();
+    commentLayer.clearLayers();
+    cocBoxLayer.clearLayers();
+    (state.highlights || []).forEach(h => renderHighlight(h));
+    state.points.forEach((pt, i) => renderMarker(pt, i));
+    state.comments.forEach((c, i) => renderComment(c, i));
+    if (!state.hideCocs) (state.cocBoxes || []).forEach(b => renderCocBox(b));
+    updateWellList();
+    renderTallyTable();
+    renderLegend();
+    renderInfoOverlay();
+}
+
+// ─── Point Markers ──────────────────────────────────────────────
+function buildMarkerHtml(pt) {
+    const color = getColor(pt.color);
+    const s     = pt.size;
+    const svg   = iconGenerators[pt.icon || 'well_quad'](color);
+    const { dx, dy } = pt.callout;
+    const len   = Math.sqrt(dx * dx + dy * dy);
+    const angle = Math.atan2(dy, dx) * 180 / Math.PI;
+    const flip  = dx < 0;
+
+    // Build rows: Point ID first, then each selected COC
+    const rows = [pt.id, ...(state.hideCocs ? [] : (pt.cocs || []))];
+    const rowsHtml = rows.map(r => `<div class="callout-row">${escapeHtml(r)}</div>`).join('');
+
+    return `<div class="custom-marker-wrapper">
+        <div class="marker-svg-container" style="width:${s}px;height:${s}px;">${svg}</div>
+        <div class="callout-leader" style="width:${len}px;transform:rotate(${angle}deg);"></div>
+        <div class="callout-label-stack" data-callout
+             style="left:${dx}px;top:${dy}px;transform:translate(${flip ? '-100%' : '0'},-50%);">
+            ${rowsHtml}
+        </div>
+    </div>`;
+}
+
+function renderMarker(pt, idx) {
+    const icon = L.divIcon({
+        html: buildMarkerHtml(pt),
+        iconSize: [0, 0], iconAnchor: [0, 0], className: ''
+    });
+    const marker = L.marker([pt.lat, pt.lng], { icon, interactive: false });
+    marker.addTo(pointLayer);
+
+    // Attach interaction handlers after element is in DOM
+    setTimeout(() => {
+        const el = marker.getElement();
+        if (!el) return;
+        // Make SVG icon draggable and block map-click pass-through
+        const svgContainer = el.querySelector('.marker-svg-container');
+        if (svgContainer) {
+            svgContainer.style.pointerEvents = 'auto';
+            svgContainer.style.cursor = 'grab';
+            svgContainer.addEventListener('click',     e => e.stopPropagation());
+            svgContainer.addEventListener('mousedown', e => e.stopPropagation()); // prevent map drag start
+            attachMarkerDrag(svgContainer, pt, marker);
+        }
+        // Callout label drag (repositions label only)
+        const calloutEl = el.querySelector('[data-callout]');
+        if (calloutEl) attachCalloutDrag(calloutEl, pt);
+    }, 0);
+}
+
+/** Drag the whole marker (icon + callout) to a new map position */
+function attachMarkerDrag(svgEl, pt, marker) {
+    const startDrag = (e) => {
+        const isTouch = e.type === 'touchstart';
+        if (isTouch && e.cancelable) e.preventDefault();
+        e.stopPropagation();
+        _isDragging = true;
+        map.dragging.disable();
+        svgEl.style.cursor = 'grabbing';
+
+        const xy       = ev => isTouch
+            ? { x: ev.touches[0].clientX, y: ev.touches[0].clientY }
+            : { x: ev.clientX, y: ev.clientY };
+        const startPos = xy(e);
+        const startLL  = marker.getLatLng();
+
+        const onMove = me => {
+            const { x, y } = xy(me);
+            const startPx = map.latLngToContainerPoint(startLL);
+            const newPx   = L.point(startPx.x + (x - startPos.x), startPx.y + (y - startPos.y));
+            marker.setLatLng(map.containerPointToLatLng(newPx));
+        };
+        const onUp = () => {
+            map.dragging.enable();
+            svgEl.style.cursor = 'grab';
+            const ll = marker.getLatLng();
+            pt.lat = ll.lat;
+            pt.lng = ll.lng;
+            document.removeEventListener('mousemove', onMove);
+            document.removeEventListener('mouseup',   onUp);
+            document.removeEventListener('touchmove', onMove);
+            document.removeEventListener('touchend',  onUp);
+            setTimeout(() => { _isDragging = false; }, 50);
+        };
+        if (isTouch) {
+            document.addEventListener('touchmove', onMove, { passive: true });
+            document.addEventListener('touchend',  onUp);
+        } else {
+            document.addEventListener('mousemove', onMove);
+            document.addEventListener('mouseup',   onUp);
+        }
+    };
+    svgEl.addEventListener('mousedown',  startDrag);
+    svgEl.addEventListener('touchstart', startDrag, { passive: false });
+}
+
+function attachCalloutDrag(calloutEl, pt) {
+    // Block click from reaching map (prevents point creation on simple tap of label)
+    calloutEl.addEventListener('click', e => e.stopPropagation());
+
+    const startDrag = (e) => {
+        const isTouch = e.type === 'touchstart';
+        if (isTouch && e.cancelable) e.preventDefault();
+        e.stopPropagation();
+        _isDragging = true;
+        map.dragging.disable();
+
+        const xy  = ev => isTouch
+            ? { x: ev.touches[0].clientX, y: ev.touches[0].clientY }
+            : { x: ev.clientX, y: ev.clientY };
+        const { x: sx, y: sy } = xy(e);
+        const { dx: sdx, dy: sdy } = pt.callout;
+        const scale = parseFloat(getComputedStyle(document.documentElement)
+            .getPropertyValue('--zoom-scale')) || 1;
+        const wrapper = calloutEl.closest('.custom-marker-wrapper');
+
+        const onMove = me => {
+            const { x, y } = xy(me);
+            pt.callout.dx = sdx + (x - sx) / scale;
+            pt.callout.dy = sdy + (y - sy) / scale;
+            if (wrapper) liveUpdateCallout(wrapper, pt);
+        };
+        const onUp = () => {
+            map.dragging.enable();
+            document.removeEventListener('mousemove', onMove);
+            document.removeEventListener('mouseup',   onUp);
+            document.removeEventListener('touchmove', onMove);
+            document.removeEventListener('touchend',  onUp);
+            setTimeout(() => { _isDragging = false; }, 50);
+        };
+        if (isTouch) {
+            document.addEventListener('touchmove', onMove, { passive: true });
+            document.addEventListener('touchend',  onUp);
+        } else {
+            document.addEventListener('mousemove', onMove);
+            document.addEventListener('mouseup',   onUp);
+        }
+    };
+    calloutEl.addEventListener('mousedown',  startDrag);
+    calloutEl.addEventListener('touchstart', startDrag, { passive: false });
+}
+
+/** Live-update callout DOM without a full re-render */
+function liveUpdateCallout(wrapper, pt) {
+    const { dx, dy } = pt.callout;
+    const len   = Math.sqrt(dx * dx + dy * dy);
+    const angle = Math.atan2(dy, dx) * 180 / Math.PI;
+    const leader = wrapper.querySelector('.callout-leader');
+    const stack  = wrapper.querySelector('[data-callout]');
+    if (leader) { leader.style.width = len + 'px'; leader.style.transform = `rotate(${angle}deg)`; }
+    if (stack)  {
+        stack.style.left      = dx + 'px';
+        stack.style.top       = dy + 'px';
+        stack.style.transform = `translate(${dx < 0 ? '-100%' : '0'}, -50%)`;
+    }
+}
+
+// ─── Comment (Note) Boxes ───────────────────────────────────────
+var _cidCounter = 1;
+
+function addCommentBox() {
+    if (!state.imageUri) { alert('Please upload a base map first.'); return; }
+    const center = map.getCenter();
+    state.comments.push({
+        _cid: _cidCounter++,
+        lat: center.lat, lng: center.lng,
+        text: 'Note', width: 200, height: 120
+    });
+    renderAll();
+}
+
+function buildCommentHtml(c) {
+    return `<div class="comment-box-wrapper" style="width:${c.width}px;height:${c.height}px;">
+        <div class="comment-control comment-drag-handle" title="Drag to reposition">⠿</div>
+        <textarea class="comment-box-content">${escapeHtml(c.text)}</textarea>
+        <div class="comment-control comment-resize-handle" title="Drag to resize"></div>
+        <div class="comment-control comment-delete" title="Delete note">×</div>
+    </div>`;
+}
+
+function renderComment(comment) {
+    const icon = L.divIcon({
+        html: buildCommentHtml(comment),
+        iconSize: [0, 0], iconAnchor: [0, 0], className: ''
+    });
+    const marker = L.marker([comment.lat, comment.lng], { icon, interactive: false });
+    marker.addTo(commentLayer);
+
+    setTimeout(() => {
+        const el = marker.getElement();
+        if (!el) return;
+        const wrapper      = el.querySelector('.comment-box-wrapper');
+        const textarea     = el.querySelector('.comment-box-content');
+        const dragHandle   = el.querySelector('.comment-drag-handle');
+        const resizeHandle = el.querySelector('.comment-resize-handle');
+        const deleteBtn    = el.querySelector('.comment-delete');
+
+        // Prevent map click from firing inside the note box
+        if (wrapper) {
+            wrapper.addEventListener('click',     e => e.stopPropagation());
+            wrapper.addEventListener('mousedown', e => e.stopPropagation());
+        }
+
+        // Persist text edits to state
+        if (textarea) {
+            textarea.addEventListener('input', () => { comment.text = textarea.value; });
+            textarea.addEventListener('click', e => e.stopPropagation());
+        }
+
+        if (dragHandle)   attachCommentDrag(dragHandle, comment, marker);
+        if (resizeHandle && wrapper) attachCommentResize(resizeHandle, comment, wrapper);
+        if (deleteBtn)    deleteBtn.addEventListener('click', e => {
+            e.stopPropagation();
+            state.comments = state.comments.filter(c => c._cid !== comment._cid);
+            renderAll();
+        });
+    }, 0);
+}
+
+function attachCommentDrag(handle, comment, marker) {
+    const startDrag = (e) => {
+        const isTouch = e.type === 'touchstart';
+        if (isTouch && e.cancelable) e.preventDefault();
+        e.stopPropagation();
+        map.dragging.disable();
+
+        const xy      = ev => isTouch ? { x: ev.touches[0].clientX, y: ev.touches[0].clientY } : { x: ev.clientX, y: ev.clientY };
+        const startPt = xy(e);
+        const startLL = marker.getLatLng();
+
+        const onMove = me => {
+            const { x, y } = xy(me);
+            const startPx = map.latLngToContainerPoint(startLL);
+            const newPx   = L.point(startPx.x + (x - startPt.x), startPx.y + (y - startPt.y));
+            marker.setLatLng(map.containerPointToLatLng(newPx));
+        };
+        const onUp = () => {
+            map.dragging.enable();
+            const ll = marker.getLatLng();
+            comment.lat = ll.lat;
+            comment.lng = ll.lng;
+            document.removeEventListener('mousemove', onMove);
+            document.removeEventListener('mouseup',   onUp);
+            document.removeEventListener('touchmove', onMove);
+            document.removeEventListener('touchend',  onUp);
+        };
+        if (isTouch) {
+            document.addEventListener('touchmove', onMove, { passive: true });
+            document.addEventListener('touchend',  onUp);
+        } else {
+            document.addEventListener('mousemove', onMove);
+            document.addEventListener('mouseup',   onUp);
+        }
+    };
+    handle.addEventListener('mousedown',  startDrag);
+    handle.addEventListener('touchstart', startDrag, { passive: false });
+}
+
+function attachCommentResize(handle, comment, wrapper) {
+    handle.addEventListener('mousedown', e => {
+        e.stopPropagation(); e.preventDefault();
+        map.dragging.disable();
+        const sx = e.clientX, sy = e.clientY;
+        const sw = comment.width, sh = comment.height;
+        const scale = parseFloat(getComputedStyle(document.documentElement)
+            .getPropertyValue('--zoom-scale')) || 1;
+
+        const onMove = me => {
+            comment.width  = Math.max(4, sw + (me.clientX - sx) / scale);
+            comment.height = Math.max(4, sh + (me.clientY - sy) / scale);
+            wrapper.style.width  = comment.width  + 'px';
+            wrapper.style.height = comment.height + 'px';
+        };
+        const onUp = () => {
+            map.dragging.enable();
+            document.removeEventListener('mousemove', onMove);
+            document.removeEventListener('mouseup',   onUp);
+        };
+        document.addEventListener('mousemove', onMove);
+        document.addEventListener('mouseup',   onUp);
+    });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// HIGHLIGHT MARKUPS
+// ═══════════════════════════════════════════════════════════════
+var _hidCounter = 1;
+const HL_OPACITY = 0.5;   // highlights are always 50% transparent
+
+/** Sync the three map-mode buttons + map state to the current mode flags */
+function _refreshModeUI() {
+    document.getElementById('coc-label-btn').classList.toggle('active', _cocPlaceMode);
+    document.getElementById('eraser-btn').classList.toggle('active', _eraserMode);
+
+    const hlBtn = document.getElementById('highlight-btn');
+    if (_hlDrawMode) {
+        const color = document.getElementById('hl-color').value;
+        hlBtn.classList.add('pressed');
+        hlBtn.style.background  = color;
+        hlBtn.style.borderColor = color;
+        hlBtn.style.color       = '#111';
+    } else {
+        hlBtn.classList.remove('pressed');
+        hlBtn.style.background  = '';
+        hlBtn.style.borderColor = '';
+        hlBtn.style.color       = '';
+    }
+
+    // Highlight draw and eraser modes hijack mousedown, so disable map panning while active
+    if (_hlDrawMode || _eraserMode) { map.dragging.disable(); } else { map.dragging.enable(); }
+
+    // Reflect eraser on existing highlights so their cursor changes
+    document.querySelectorAll('.highlight-wrapper').forEach(w => w.classList.toggle('erase-mode', _eraserMode));
+}
+
+function updateHlPreview() {
+    // Keep the Highlight button tinted to match the current color while active
+    if (_hlDrawMode) _refreshModeUI();
+}
+
+function toggleEraser() {
+    _eraserMode = !_eraserMode;
+    if (_eraserMode) { _cocPlaceMode = false; _hlDrawMode = false; }
+    _refreshModeUI();
+}
+
+function toggleHighlightDraw() {
+    if (!state.imageUri) { alert('Please upload a base map first.'); return; }
+    _hlDrawMode = !_hlDrawMode;
+    if (_hlDrawMode) { _cocPlaceMode = false; _eraserMode = false; }
+    _refreshModeUI();
+}
+
+/** Create a highlight from two latlng corners drawn on the map */
+function addHighlightFromCorners(p1, p2) {
+    const topLat  = Math.max(p1.lat, p2.lat);
+    const leftLng = Math.min(p1.lng, p2.lng);
+    const width   = Math.abs(p2.lng - p1.lng);
+    const height  = Math.abs(p1.lat - p2.lat);
+    if (width < 5 || height < 5) return;   // ignore tiny accidental drags
+    const color   = document.getElementById('hl-color').value;
+    state.highlights.push({
+        _hid: _hidCounter++,
+        lat: topLat, lng: leftLng,
+        width, height, color, opacity: HL_OPACITY
+    });
+    renderAll();
+}
+
+// ── Click-drag drawing of highlight rectangles on the map ───────
+(function initHighlightDraw() {
+    const mapEl   = document.getElementById('map');
+    const preview = document.getElementById('hl-draw-preview');
+
+    const toCP = (clientX, clientY) => {
+        const rect = mapEl.getBoundingClientRect();
+        return L.point(clientX - rect.left, clientY - rect.top);
+    };
+
+    function start(e) {
+        if (!_hlDrawMode) return;
+        const isTouch = e.type === 'touchstart';
+        const src = isTouch ? e.touches[0] : e;
+        if (isTouch && e.cancelable) e.preventDefault();
+        e.stopPropagation();
+        _isDragging = true;
+        map.dragging.disable();
+
+        const startCP = toCP(src.clientX, src.clientY);
+        let   lastCP  = startCP;
+        const color   = document.getElementById('hl-color').value;
+
+        preview.style.display    = 'block';
+        preview.style.background = color;
+        preview.style.opacity    = HL_OPACITY;
+        preview.style.left   = startCP.x + 'px';
+        preview.style.top    = startCP.y + 'px';
+        preview.style.width  = '0px';
+        preview.style.height = '0px';
+
+        const move = me => {
+            const isT  = me.type === 'touchmove';
+            const m    = isT ? me.touches[0] : me;
+            if (isT && me.cancelable) me.preventDefault();
+            const cp   = toCP(m.clientX, m.clientY);
+            lastCP = cp;
+            preview.style.left   = Math.min(startCP.x, cp.x) + 'px';
+            preview.style.top    = Math.min(startCP.y, cp.y) + 'px';
+            preview.style.width  = Math.abs(cp.x - startCP.x) + 'px';
+            preview.style.height = Math.abs(cp.y - startCP.y) + 'px';
+        };
+        const up = () => {
+            preview.style.display = 'none';
+            addHighlightFromCorners(
+                map.containerPointToLatLng(startCP),
+                map.containerPointToLatLng(lastCP)
+            );
+            document.removeEventListener('mousemove', move);
+            document.removeEventListener('mouseup',   up);
+            document.removeEventListener('touchmove', move);
+            document.removeEventListener('touchend',  up);
+            setTimeout(() => { _isDragging = false; }, 50);
+        };
+        if (isTouch) {
+            document.addEventListener('touchmove', move, { passive: false });
+            document.addEventListener('touchend',  up);
+        } else {
+            document.addEventListener('mousemove', move);
+            document.addEventListener('mouseup',   up);
+        }
+    }
+    mapEl.addEventListener('mousedown',  start);
+    mapEl.addEventListener('touchstart', start, { passive: false });
+})();
+
+// ── Click-hold-drag eraser: delete every highlight the pointer crosses ──
+function _eraseAtContainerPoint(cp) {
+    if (!(state.highlights || []).length) return false;
+    const survivors = [];
+    let removed = false;
+    for (const h of state.highlights) {
+        const tl = map.latLngToContainerPoint([h.lat, h.lng]);
+        const br = map.latLngToContainerPoint([h.lat - h.height, h.lng + h.width]);
+        const minX = Math.min(tl.x, br.x), maxX = Math.max(tl.x, br.x);
+        const minY = Math.min(tl.y, br.y), maxY = Math.max(tl.y, br.y);
+        if (cp.x >= minX && cp.x <= maxX && cp.y >= minY && cp.y <= maxY) {
+            removed = true;   // pointer is over this highlight → erase it
+        } else {
+            survivors.push(h);
+        }
+    }
+    if (removed) { state.highlights = survivors; renderAll(); }
+    return removed;
+}
+
+(function initEraserDrag() {
+    const mapEl = document.getElementById('map');
+    const toCP = (clientX, clientY) => {
+        const rect = mapEl.getBoundingClientRect();
+        return L.point(clientX - rect.left, clientY - rect.top);
+    };
+    function start(e) {
+        if (!_eraserMode) return;
+        const isTouch = e.type === 'touchstart';
+        const src = isTouch ? e.touches[0] : e;
+        if (isTouch && e.cancelable) e.preventDefault();
+        e.stopPropagation();
+        _isDragging = true;
+        map.dragging.disable();
+
+        _eraseAtContainerPoint(toCP(src.clientX, src.clientY));
+
+        const move = me => {
+            const isT = me.type === 'touchmove';
+            const m   = isT ? me.touches[0] : me;
+            if (isT && me.cancelable) me.preventDefault();
+            _eraseAtContainerPoint(toCP(m.clientX, m.clientY));
+        };
+        const up = () => {
+            document.removeEventListener('mousemove', move);
+            document.removeEventListener('mouseup',   up);
+            document.removeEventListener('touchmove', move);
+            document.removeEventListener('touchend',  up);
+            setTimeout(() => { _isDragging = false; }, 50);
+        };
+        if (isTouch) {
+            document.addEventListener('touchmove', move, { passive: false });
+            document.addEventListener('touchend',  up);
+        } else {
+            document.addEventListener('mousemove', move);
+            document.addEventListener('mouseup',   up);
+        }
+    }
+    mapEl.addEventListener('mousedown',  start);
+    mapEl.addEventListener('touchstart', start, { passive: false });
+})();
+
+function deleteHighlight(hid) {
+    state.highlights = state.highlights.filter(h => h._hid !== hid);
+    renderAll();
+}
+
+function renderHighlight(h) {
+    const html = `<div class="highlight-wrapper${_eraserMode ? ' erase-mode' : ''}"
+                       style="width:${h.width}px;height:${h.height}px;">
+                       <div class="highlight-fill" style="background:${h.color};opacity:${h.opacity};"></div>
+                  </div>`;
+    const icon = L.divIcon({ html, iconSize: [0, 0], iconAnchor: [0, 0], className: '' });
+    const marker = L.marker([h.lat, h.lng], { icon, interactive: false, pane: 'highlightPane' });
+    marker.addTo(highlightLayer);
+
+    setTimeout(() => {
+        const el = marker.getElement();
+        if (!el) return;
+        const wrapper = el.querySelector('.highlight-wrapper');
+        if (!wrapper) return;
+
+        // Block clicks from reaching the map (e.g. plotting a point under a highlight).
+        // Eraser deletion is handled by the map-level click-hold-drag eraser.
+        wrapper.addEventListener('click', e => e.stopPropagation());
+        attachHighlightDrag(wrapper, h, marker);
+    }, 0);
+}
+
+function attachHighlightDrag(wrapper, h, marker) {
+    const startDrag = (e) => {
+        if (_eraserMode) return;                 // eraser handles its own drag
+        const isTouch = e.type === 'touchstart';
+        if (isTouch && e.cancelable) e.preventDefault();
+        e.stopPropagation();
+        _isDragging = true;
+        map.dragging.disable();
+
+        const xy      = ev => isTouch ? { x: ev.touches[0].clientX, y: ev.touches[0].clientY } : { x: ev.clientX, y: ev.clientY };
+        const startPt = xy(e);
+        const startLL = marker.getLatLng();
+
+        const onMove = me => {
+            const { x, y } = xy(me);
+            const startPx = map.latLngToContainerPoint(startLL);
+            const newPx   = L.point(startPx.x + (x - startPt.x), startPx.y + (y - startPt.y));
+            marker.setLatLng(map.containerPointToLatLng(newPx));
+        };
+        const onUp = () => {
+            map.dragging.enable();
+            const ll = marker.getLatLng();
+            h.lat = ll.lat; h.lng = ll.lng;
+            document.removeEventListener('mousemove', onMove);
+            document.removeEventListener('mouseup',   onUp);
+            document.removeEventListener('touchmove', onMove);
+            document.removeEventListener('touchend',  onUp);
+            setTimeout(() => { _isDragging = false; }, 50);
+        };
+        if (isTouch) {
+            document.addEventListener('touchmove', onMove, { passive: true });
+            document.addEventListener('touchend',  onUp);
+        } else {
+            document.addEventListener('mousemove', onMove);
+            document.addEventListener('mouseup',   onUp);
+        }
+    };
+    wrapper.addEventListener('mousedown',  startDrag);
+    wrapper.addEventListener('touchstart', startDrag, { passive: false });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// STANDALONE COC LABEL BOXES
+// ═══════════════════════════════════════════════════════════════
+var _bidCounter = 1;
+
+function toggleCocPlaceMode() {
+    if (!state.imageUri) { alert('Please upload a base map first.'); return; }
+    _cocPlaceMode = !_cocPlaceMode;
+    if (_cocPlaceMode) {
+        if (!getSelectedCocs().length) {
+            alert('Check the COCs box and select at least one COC first.');
+            _cocPlaceMode = false; _refreshModeUI(); return;
+        }
+        _hlDrawMode = false; _eraserMode = false;
+    }
+    _refreshModeUI();
+}
+
+/** Drop a standalone COC label at a clicked map location */
+function placeCocBoxAt(latlng) {
+    const cocs = getSelectedCocs();
+    if (!cocs.length) {
+        alert('Check the COCs box and select at least one COC first.');
+        _cocPlaceMode = false; _refreshModeUI();
+        return;
+    }
+    state.cocBoxes.push({
+        _bid: _bidCounter++,
+        lat: latlng.lat, lng: latlng.lng,
+        cocs: [...cocs]
+    });
+    renderAll();
+}
+
+function deleteCocBox(bid) {
+    state.cocBoxes = state.cocBoxes.filter(b => b._bid !== bid);
+    renderAll();
+}
+
+function buildCocBoxHtml(b) {
+    const rows = (b.cocs || []).map(c => `<div class="callout-row">${escapeHtml(c)}</div>`).join('');
+    return `<div class="coc-box-stack" data-cocbox>
+        ${rows}
+        <div class="coc-box-delete" title="Delete COC box">×</div>
+    </div>`;
+}
+
+function renderCocBox(b) {
+    const icon = L.divIcon({ html: buildCocBoxHtml(b), iconSize: [0, 0], iconAnchor: [0, 0], className: '' });
+    const marker = L.marker([b.lat, b.lng], { icon, interactive: false });
+    marker.addTo(cocBoxLayer);
+
+    setTimeout(() => {
+        const el = marker.getElement();
+        if (!el) return;
+        const stack = el.querySelector('[data-cocbox]');
+        const del   = el.querySelector('.coc-box-delete');
+        if (stack) {
+            stack.addEventListener('click', e => e.stopPropagation());
+            attachCocBoxDrag(stack, b, marker, del);
+        }
+        if (del) del.addEventListener('click', e => { e.stopPropagation(); deleteCocBox(b._bid); });
+    }, 0);
+}
+
+function attachCocBoxDrag(stack, b, marker, delEl) {
+    const startDrag = (e) => {
+        if (delEl && e.target === delEl) return;
+        const isTouch = e.type === 'touchstart';
+        if (isTouch && e.cancelable) e.preventDefault();
+        e.stopPropagation();
+        _isDragging = true;
+        map.dragging.disable();
+
+        const xy      = ev => isTouch ? { x: ev.touches[0].clientX, y: ev.touches[0].clientY } : { x: ev.clientX, y: ev.clientY };
+        const startPt = xy(e);
+        const startLL = marker.getLatLng();
+
+        const onMove = me => {
+            const { x, y } = xy(me);
+            const startPx = map.latLngToContainerPoint(startLL);
+            const newPx   = L.point(startPx.x + (x - startPt.x), startPx.y + (y - startPt.y));
+            marker.setLatLng(map.containerPointToLatLng(newPx));
+        };
+        const onUp = () => {
+            map.dragging.enable();
+            const ll = marker.getLatLng();
+            b.lat = ll.lat; b.lng = ll.lng;
+            document.removeEventListener('mousemove', onMove);
+            document.removeEventListener('mouseup',   onUp);
+            document.removeEventListener('touchmove', onMove);
+            document.removeEventListener('touchend',  onUp);
+            setTimeout(() => { _isDragging = false; }, 50);
+        };
+        if (isTouch) {
+            document.addEventListener('touchmove', onMove, { passive: true });
+            document.addEventListener('touchend',  onUp);
+        } else {
+            document.addEventListener('mousemove', onMove);
+            document.addEventListener('mouseup',   onUp);
+        }
+    };
+    stack.addEventListener('mousedown',  startDrag);
+    stack.addEventListener('touchstart', startDrag, { passive: false });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// WELL LIST (sidebar)
+// ═══════════════════════════════════════════════════════════════
+var _editorIdx = null;   // index of point whose icon/color editor is open
+var _renameIdx = null;   // index of point currently being renamed
+
+function updateWellList() {
+    const container = document.getElementById('well-list');
+    container.innerHTML = '<span class="step-title">Mapped Data Points</span>';
+
+    if (state.points.length === 0) {
+        _editorIdx = null; _renameIdx = null;
+        container.innerHTML += '<p style="font-size:0.75rem;color:#94a3b8;text-align:center;margin:10px 0;">No points plotted.<br>Click the map to add.</p>';
+        return;
+    }
+    state.points.forEach((pt, idx) => {
+        const color = getColor(pt.color);
+        const div   = document.createElement('div');
+        div.className = 'well-list-item';
+
+        const nameCell = (idx === _renameIdx)
+            ? `<input class="well-name-input" id="rename-input-${idx}" value="${escapeHtml(pt.id)}"
+                      onkeydown="if(event.key==='Enter'){this.blur();}"
+                      onblur="commitRenamePoint(${idx}, this.value)">`
+            : `<span class="well-name-edit" style="font-size:0.85rem;font-weight:600;flex-grow:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"
+                     title="Click to rename" onclick="startRenamePoint(${idx})">${escapeHtml(pt.id)}</span>`;
+
+        div.innerHTML = `
+            <div style="width:20px;height:20px;flex-shrink:0;cursor:pointer;" title="Click to change color / symbol" onclick="togglePointEditor(${idx})">${iconGenerators[pt.icon || 'well_quad'](color)}</div>
+            ${nameCell}
+            <button class="well-icon-btn" onclick="zoomToPoint(${idx})" title="Pan to point">⊕</button>
+            <button class="well-del-btn"  onclick="deletePoint(${idx})"  title="Remove point">✕</button>`;
+        container.appendChild(div);
+
+        // Inline color / symbol editor
+        if (idx === _editorIdx) {
+            const editor = document.createElement('div');
+            editor.className = 'point-editor';
+            const swatches = Object.keys(PALETTE).map(name =>
+                `<div class="pe-swatch ${pt.color === name ? 'active' : ''}" style="background:${PALETTE[name]};"
+                      title="${name}" onclick="setPointColor(${idx},'${name}')"></div>`
+            ).join('');
+            const icons = Object.keys(iconNames).map(key =>
+                `<div class="pe-icon ${ (pt.icon||'well_quad') === key ? 'active' : ''}"
+                      title="${iconNames[key]}" onclick="setPointIcon(${idx},'${key}')">${iconGenerators[key](color)}</div>`
+            ).join('');
+            editor.innerHTML = `
+                <div class="pe-label">Color</div>
+                <div class="pe-swatches">${swatches}</div>
+                <div class="pe-label">Symbol</div>
+                <div class="pe-icons">${icons}</div>`;
+            container.appendChild(editor);
+        }
+    });
+
+    // Focus the rename input if one is active
+    if (_renameIdx !== null) {
+        setTimeout(() => {
+            const inp = document.getElementById('rename-input-' + _renameIdx);
+            if (inp) { inp.focus(); inp.select(); }
+        }, 0);
+    }
+}
+
+function togglePointEditor(idx) { _editorIdx = (_editorIdx === idx ? null : idx); _renameIdx = null; updateWellList(); }
+function setPointColor(idx, color) { if (state.points[idx]) { state.points[idx].color = color; renderAll(); } }
+function setPointIcon(idx, icon)   { if (state.points[idx]) { state.points[idx].icon  = icon;  renderAll(); } }
+function startRenamePoint(idx)     { _renameIdx = idx; _editorIdx = null; updateWellList(); }
+function commitRenamePoint(idx, val) {
+    const v = (val || '').trim();
+    if (state.points[idx] && v) state.points[idx].id = v;
+    _renameIdx = null;
+    renderAll();
+}
+
+function zoomToPoint(idx) {
+    const pt = state.points[idx];
+    if (pt) { map.panTo([pt.lat, pt.lng]); toggleSidebar(false); }
+}
+function deletePoint(idx) {
+    state.points.splice(idx, 1);
+    _editorIdx = null; _renameIdx = null;
+    renderAll();
+}
+
+// ═══════════════════════════════════════════════════════════════
+// ICON UI
+// ═══════════════════════════════════════════════════════════════
+function toggleIconDropdown() { document.getElementById('icon-options').classList.toggle('open'); }
+function isTriangleIcon(key) { return /triangle/.test(key); }
+function isDeepWellIcon(key) { return key === 'crosshair_full' || key === 'bullseye_tick'; }
+
+// The default Point ID prefix implied by a given marker icon
+function prefixForIcon(key) {
+    if (isTriangleIcon(key)) return 'SB';
+    if (isDeepWellIcon(key))  return 'DW';
+    return 'MW';
+}
+
+function selectIcon(key) {
+    const oldPrefix = prefixForIcon(state.selectedIcon);
+    const newPrefix = prefixForIcon(key);
+    state.selectedIcon = key;
+    updateIconTrigger();
+    document.getElementById('icon-options').classList.remove('open');
+
+    // Switch the default Point ID prefix when the icon category changes,
+    // then let the normal numbering rule continue from there.
+    if (newPrefix !== oldPrefix) {
+        const idEl = document.getElementById('p-id');
+        const cur  = idEl.value.trim();
+        const re   = new RegExp('^' + newPrefix + '-', 'i');
+        if (!re.test(cur)) idEl.value = newPrefix + '-1';
+    }
+}
+function updateIconTrigger() {
+    const color = getColor(document.getElementById('p-color').value);
+    document.getElementById('current-icon-svg').innerHTML = iconGenerators[state.selectedIcon](color);
+    document.getElementById('current-icon-text').innerText = iconNames[state.selectedIcon];
+}
+function updateIconPreviews() {
+    const color = getColor(document.getElementById('p-color').value);
+    const container = document.getElementById('icon-options');
+    container.innerHTML = '';
+    Object.keys(iconNames).forEach(key => {
+        const opt = document.createElement('div');
+        opt.className = 'custom-option';
+        opt.onclick = e => { e.stopPropagation(); selectIcon(key); };
+        opt.innerHTML = `<div style="width:20px;height:20px;">${iconGenerators[key](color)}</div><span>${iconNames[key]}</span>`;
+        container.appendChild(opt);
+    });
+    updateIconTrigger();
+}
+// Close dropdown on outside click
+document.addEventListener('click', e => {
+    if (!e.target.closest('.custom-select-container'))
+        document.getElementById('icon-options').classList.remove('open');
+});
+
+// ═══════════════════════════════════════════════════════════════
+// SIDEBAR / MODAL
+// ═══════════════════════════════════════════════════════════════
+function toggleSidebar(show) {
+    const sidebar = document.getElementById('sidebar');
+    const app     = document.getElementById('app');
+    if (show) { sidebar.classList.remove('collapsed'); app.classList.remove('sidebar-hidden'); }
+    else       { sidebar.classList.add('collapsed');   app.classList.add('sidebar-hidden');    }
+}
+function requestClear() { document.getElementById('modal-overlay').style.display = 'flex'; }
+function closeModal()   { document.getElementById('modal-overlay').style.display = 'none'; }
+function confirmClear() { state.points = []; state.comments = []; state.highlights = []; state.cocBoxes = []; renderAll(); closeModal(); }
+
+// ═══════════════════════════════════════════════════════════════
+// UTILITIES
+// ═══════════════════════════════════════════════════════════════
+function updateSizeDisplay(val) { document.getElementById('size-val').textContent = val; }
+
+function autoIncrementId() {
+    const el  = document.getElementById('p-id');
+    const val = el.value;
+    // Only increment the last number that appears BEFORE any opening parenthesis.
+    // Everything inside parentheses (e.g., sample depths) is preserved unchanged.
+    const parenIdx = val.indexOf('(');
+    if (parenIdx === -1) {
+        // No parentheses — increment the last numeric run as before
+        el.value = val.replace(/(\d+)(?!.*\d)/, n => String(parseInt(n, 10) + 1));
+    } else {
+        // Has parentheses — only touch the prefix before the first '('
+        const prefix    = val.slice(0, parenIdx);
+        const suffix    = val.slice(parenIdx);           // includes '(' and everything after
+        const newPrefix = prefix.replace(/(\d+)(?!.*\d)/, n => String(parseInt(n, 10) + 1));
+        el.value = newPrefix + suffix;
+    }
+}
+
+function updateFontSize(val) {
+    val = parseInt(val, 10);
+    state.fontSize = val;
+    document.getElementById('font-size-val').textContent = val;
+    document.documentElement.style.setProperty('--label-fs', val + 'px');
+    // Overlay markers use var(--label-fs) inline — CSS var update is instant.
+    // Info marker uses font-size:var(--label-fs) so no rebuild needed.
+    // Point callouts use .callout-row CSS class → instant.
+    // Tally rows use .overlay-table class → instant.
+    // Legend label cells inherit from .overlay-table → instant.
+    // All good — no renderAll needed.
+}
+
+// ═══════════════════════════════════════════════════════════════
+// EXPORT: PNG IMAGE
+// ═══════════════════════════════════════════════════════════════
+async function generateImage() {
+    if (!state.imageUri) { alert('Please load a map first.'); return; }
+    showLoading('Capturing map…');
+    try {
+        const canvas = await html2canvas(document.getElementById('map'), {
+            useCORS: true, allowTaint: true,
+            scale: window.devicePixelRatio || 1,
+            backgroundColor: '#ffffff', logging: false
+        });
+        const a = document.createElement('a');
+        a.download = `site-map-${state.fdepId || 'export'}-${new Date().toISOString().slice(0,10)}.png`;
+        a.href = canvas.toDataURL('image/png');
+        a.click();
+    } catch (err) {
+        alert('Image export error: ' + err.message);
+    } finally { hideLoading(); }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// EXPORT: PDF — canvas-composite, original dimensions preserved
+// ═══════════════════════════════════════════════════════════════
+
+/** Resolve an image src to a loaded HTMLImageElement */
+function _loadImg(src) {
+    return new Promise((res, rej) => {
+        const img = new Image();
+        img.onload  = () => res(img);
+        img.onerror = () => rej(new Error('Image load failed'));
+        img.src = src;
+    });
+}
+
+/** Load an SVG string as a drawable HTMLImageElement */
+function _loadSvg(svgStr) {
+    return _loadImg('data:image/svg+xml,' + encodeURIComponent(svgStr));
+}
+
+/**
+ * Draw a stacked callout label (one box per row, all equal width).
+ * rows      — array of strings; first is Point ID, rest are COCs
+ * alignRight — true → stack extends LEFT from (x, y)
+ */
+function _drawLabel(ctx, rows, x, y, alignRight) {
+    if (!Array.isArray(rows)) rows = [rows];
+    ctx.save();
+    // Use state.fontSize directly in canvas pixels — this preserves the same
+    // text-to-marker proportion that is visible in the map preview.
+    const fs   = state.fontSize;
+    const padX = Math.round(fs * 0.55);
+    const rowH = Math.round(fs * 1.64);
+    ctx.font = `bold ${fs}px Arial, sans-serif`;
+    ctx.textBaseline = 'middle';
+    // All rows share the width of the widest entry
+    const bw = rows.reduce((m, r) => Math.max(m, ctx.measureText(r).width), 0) + padX * 2;
+    const totalH = rows.length * rowH;
+    const bx = alignRight ? x - bw : x;
+    const by = y - totalH / 2;
+
+    // White halo behind the whole stack
+    ctx.shadowColor = 'white'; ctx.shadowBlur = 5;
+    ctx.fillStyle = 'white'; ctx.fillRect(bx - 2, by - 2, bw + 4, totalH + 4);
+    ctx.shadowBlur = 0;
+
+    rows.forEach((row, i) => {
+        const ry = by + i * rowH;
+        // First row (Point ID) = yellow; subsequent rows (COCs) = white
+        ctx.fillStyle = i === 0 ? '#fef08a' : 'white';
+        ctx.fillRect(bx, ry, bw, rowH);
+        // Border — full rect on first row; only L/R/bottom on subsequent rows
+        ctx.strokeStyle = '#000'; ctx.lineWidth = 1;
+        if (i === 0) {
+            ctx.strokeRect(bx, ry, bw, rowH);
+        } else {
+            ctx.beginPath();
+            ctx.moveTo(bx,      ry); ctx.lineTo(bx,      ry + rowH); // left
+            ctx.moveTo(bx + bw, ry); ctx.lineTo(bx + bw, ry + rowH); // right
+            ctx.moveTo(bx,      ry + rowH); ctx.lineTo(bx + bw, ry + rowH); // bottom
+            ctx.stroke();
+        }
+        // Text
+        ctx.fillStyle = '#000'; ctx.fillText(row, bx + padX, ry + rowH / 2);
+    });
+    ctx.restore();
+}
+
+/** Draw a note/comment box onto the canvas */
+function _drawCommentBox(ctx, c, cx, cy) {
+    ctx.save();
+    ctx.fillStyle = 'white'; ctx.fillRect(cx, cy, c.width, c.height);
+    ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.strokeRect(cx, cy, c.width, c.height);
+    ctx.fillStyle = '#111';
+    ctx.font = 'bold 14px Arial, sans-serif';
+    ctx.textBaseline = 'top';
+    // Word-wrap is not trivial; split on newlines and clip to box width
+    c.text.split('\n').forEach((line, i) => {
+        ctx.fillText(line, cx + 10, cy + 10 + i * 19, c.width - 20);
+    });
+    ctx.restore();
+}
+
+/** Draw a highlight markup rectangle onto the canvas (top-left anchored) */
+function _drawHighlightCanvas(ctx, h) {
+    const x = h.lng;
+    const y = state.imgHeight - h.lat;
+    ctx.save();
+    ctx.globalAlpha = h.opacity;
+    ctx.fillStyle   = h.color;
+    ctx.fillRect(x, y, h.width, h.height);
+    ctx.restore();
+}
+
+/** Draw a standalone COC label box (stacked white rows, top-left anchored) */
+function _drawCocBoxCanvas(ctx, b) {
+    const rows = b.cocs || [];
+    if (!rows.length) return;
+    ctx.save();
+    const fs   = state.fontSize;
+    const padX = Math.round(fs * 0.55);
+    const rowH = Math.round(fs * 1.64);
+    ctx.font = `bold ${fs}px Arial, sans-serif`;
+    ctx.textBaseline = 'middle';
+    const bw = rows.reduce((m, r) => Math.max(m, ctx.measureText(r).width), 0) + padX * 2;
+    const bx = b.lng;
+    const by = state.imgHeight - b.lat;
+
+    // White halo behind the whole stack
+    ctx.shadowColor = 'white'; ctx.shadowBlur = 5;
+    ctx.fillStyle = 'white'; ctx.fillRect(bx - 2, by - 2, bw + 4, rows.length * rowH + 4);
+    ctx.shadowBlur = 0;
+
+    rows.forEach((row, i) => {
+        const ry = by + i * rowH;
+        ctx.fillStyle = 'white'; ctx.fillRect(bx, ry, bw, rowH);
+        ctx.strokeStyle = '#000'; ctx.lineWidth = 1;
+        if (i === 0) {
+            ctx.strokeRect(bx, ry, bw, rowH);
+        } else {
+            ctx.beginPath();
+            ctx.moveTo(bx,      ry); ctx.lineTo(bx,      ry + rowH);
+            ctx.moveTo(bx + bw, ry); ctx.lineTo(bx + bw, ry + rowH);
+            ctx.moveTo(bx,      ry + rowH); ctx.lineTo(bx + bw, ry + rowH);
+            ctx.stroke();
+        }
+        ctx.fillStyle = '#000'; ctx.fillText(row, bx + padX, ry + rowH / 2);
+    });
+    ctx.restore();
+}
+
+async function generatePDF() {
+    if (!state.imageUri) { alert('Please load a map first.'); return; }
+    showLoading('Compositing map layers…');
+    try {
+        const { jsPDF } = window.jspdf;
+        const fdepId = document.getElementById('fdep-id').value.trim() || 'N/A';
+
+        // ── Step 1: Composite all layers onto a canvas at full image resolution ──
+        const canvas = document.createElement('canvas');
+        canvas.width  = state.imgWidth;
+        canvas.height = state.imgHeight;
+        const ctx = canvas.getContext('2d');
+
+        // Base map
+        ctx.drawImage(await _loadImg(state.imageUri), 0, 0);
+
+        // Coordinate helper — Leaflet CRS.Simple has lat=0 at bottom,
+        // so image-canvas y = imgHeight - lat, x = lng.
+        const toPx = (lat, lng) => ({ x: lng, y: state.imgHeight - lat });
+
+        // ── Draw comment boxes so markers paint on top ──
+        for (const c of state.comments) {
+            const { x: cx, y: cy } = toPx(c.lat, c.lng);
+            _drawCommentBox(ctx, c, cx, cy);
+        }
+
+        // ── Draw standalone COC label boxes (hidden when "Hide COCs on Map") ──
+        if (!state.hideCocs) {
+            for (const b of (state.cocBoxes || [])) {
+                _drawCocBoxCanvas(ctx, b);
+            }
+        }
+
+        // ── Draw each point marker + callout AFTER notes ──
+        for (const pt of state.points) {
+            const { x: px, y: py } = toPx(pt.lat, pt.lng);
+            const s = pt.size;
+
+            // Leader line drawn FIRST so the icon paints over it
+            const { dx, dy } = pt.callout;
+            ctx.save();
+            ctx.shadowColor = 'white'; ctx.shadowBlur = 3;
+            ctx.strokeStyle = '#000'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + dx, py + dy); ctx.stroke();
+            ctx.restore();
+
+            // SVG marker icon drawn AFTER the line so it sits on top
+            const svgStr = (iconGenerators[pt.icon] || iconGenerators.well_quad)(getColor(pt.color));
+            const svgImg = await _loadSvg(svgStr);
+            ctx.drawImage(svgImg, px - s / 2, py - s / 2, s, s);
+
+            // Label stack (Point ID + COCs, respecting hideCocs toggle)
+            _drawLabel(ctx, [pt.id, ...(state.hideCocs ? [] : (pt.cocs || []))], px + dx, py + dy, dx < 0);
+        }
+
+        // ── Draw legend and tally table ──
+        await _drawLegendOnCanvas(ctx);
+        _drawTallyOnCanvas(ctx);
+
+        // ── Draw info box (FDEP ID + figure label) on canvas ──
+        _drawInfoBoxOnCanvas(ctx);
+
+        // ── Draw highlight markups LAST so they sit on top of everything ──
+        for (const h of (state.highlights || [])) {
+            _drawHighlightCanvas(ctx, h);
+        }
+
+        // ── Step 2: Create jsPDF at exact original page dimensions ──
+        const pageW = state.origPdfWidth  || state.imgWidth  * 0.75;
+        const pageH = state.origPdfHeight || state.imgHeight * 0.75;
+
+        const doc = new jsPDF({
+            orientation: pageW >= pageH ? 'landscape' : 'portrait',
+            unit: 'pt',
+            format: [pageW, pageH]
+        });
+
+        // Full-bleed map image — fills the page exactly
+        doc.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, pageW, pageH, '', 'FAST');
+
+        const figLabel = state.figureLabel || 'Figure 1';
+        doc.save(`${figLabel}-${fdepId}.pdf`);
+    } catch (err) {
+        console.error(err);
+        alert('PDF generation error: ' + err.message);
+    } finally { hideLoading(); }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// EXPORT: SAVE SESSION AS SELF-CONTAINED HTML
+// Replaces the state script in the captured template and
+// triggers a download of a fully working copy of the app.
+// ═══════════════════════════════════════════════════════════════
+function exportApp() {
+    showLoading('Saving session…');
+    try {
+        state.fdepId = document.getElementById('fdep-id').value.trim();
+
+        // Replace just the state declaration; everything else is preserved from template
+        const stateStr = `var state = ${JSON.stringify(state)};`;
+        const exported = _templateHtml.replace(
+            /var state = \{[\s\S]*?\};/,
+            stateStr
+        );
+
+        const blob = new Blob([exported], { type: 'text/html;charset=utf-8' });
+        const a    = document.createElement('a');
+        a.download = `site-mapper-${state.fdepId || 'session'}-${new Date().toISOString().slice(0,10)}.html`;
+        a.href     = URL.createObjectURL(blob);
+        a.click();
+        URL.revokeObjectURL(a.href);
+    } catch (err) {
+        alert('Save error: ' + err.message);
+    } finally { hideLoading(); }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// COC PANEL
+// ═══════════════════════════════════════════════════════════════
+const COC_LIST = [
+    'BTEX+MTBE','PAH','TRPH','IPB & TMBs','Lead',
+    'Arsenic','EDB','VOH','Table C','Table D'
+];
+
+function _cocId(name) { return 'coc-' + name.replace(/[^a-z0-9]/gi, '_'); }
+
+function toggleCocPanel(show) {
+    document.getElementById('coc-panel').style.display = show ? 'block' : 'none';
+}
+
+function getSelectedCocs() {
+    if (!document.getElementById('coc-toggle').checked) return [];
+    return COC_LIST.filter(c => {
+        const el = document.getElementById(_cocId(c));
+        return el && el.checked;
+    });
+}
+
+function initCocList() {
+    const container = document.getElementById('coc-list');
+    COC_LIST.forEach(coc => {
+        const label = document.createElement('label');
+        label.style.cssText = 'display:flex;align-items:center;gap:8px;padding:3px 0;cursor:pointer;font-size:0.8rem;font-weight:600;color:#334155;border-bottom:1px solid #e2e8f0;';
+        label.innerHTML = `<input type="checkbox" id="${_cocId(coc)}" style="width:auto;padding:0;margin:0;cursor:pointer;"> ${escapeHtml(coc)}`;
+        container.appendChild(label);
+    });
+    // Remove border from last item
+    if (container.lastChild) container.lastChild.style.borderBottom = 'none';
+}
+
+// ═══════════════════════════════════════════════════════════════
+// OVERLAY HELPERS
+// ═══════════════════════════════════════════════════════════════
+
+function getUsedCocs(pts) {
+    const used = new Set();
+    pts.forEach(p => (p.cocs || []).forEach(c => used.add(c)));
+    return COC_LIST.filter(c => used.has(c));   // preserve defined order
+}
+
+/** Rows for the COC totals table: plotted points (by their ID) plus each
+ *  standalone COC label, which is tallied under the ID "Other". */
+function getTallyEntries() {
+    const pointEntries = state.points
+        .filter(p => (p.cocs || []).length > 0)
+        .map(p => ({ id: p.id, cocs: p.cocs }));
+    const boxEntries = (state.cocBoxes || [])
+        .filter(b => (b.cocs || []).length > 0)
+        .map(b => ({ id: 'Other', cocs: b.cocs }));
+    return [...pointEntries, ...boxEntries];
+}
+
+function getUsedIconCombos(pts) {
+    const seen = new Set(), result = [];
+    pts.forEach(p => {
+        const k = p.icon + '__' + p.color;
+        if (!seen.has(k)) { seen.add(k); result.push({ icon: p.icon, color: p.color }); }
+    });
+    return result;
+}
+
+function getLegendKey(icon, color) { return icon + '__' + color; }
+
+function getDefaultLabel(icon) {
+    if (isTriangleIcon(icon)) return 'Proposed Soil Boring';
+    if (isDeepWellIcon(icon)) return 'Proposed Deep Well Location';
+    return 'Proposed Well Location';
+}
+
+/** Convert fractional image position (rx=0–1 left, ry=0–1 top) to Leaflet lat/lng. */
+function _defaultLatLng(rx, ry) {
+    return { lat: state.imgHeight * (1 - ry), lng: state.imgWidth * rx };
+}
+
+/** Block click/dblclick from reaching the map (prevents accidental point plots)
+ *  without stopping mousedown — Leaflet's drag needs mousedown to propagate. */
+function _blockOverlayClicks(wrapper) {
+    L.DomEvent.on(wrapper, 'click dblclick contextmenu', L.DomEvent.stopPropagation);
+}
+
+// ─── Tally Table ────────────────────────────────────────────────
+
+function _buildTallyHtml(pts, usedCocs) {
+    let t = '<table class="overlay-table"><thead><tr>';
+    t += '<th class="tally-yellow" style="cursor:grab;">ID</th>';
+    usedCocs.forEach(c => { t += `<th style="cursor:grab;">${escapeHtml(c)}</th>`; });
+    t += '</tr></thead><tbody>';
+    pts.forEach(pt => {
+        t += `<tr><td class="tally-yellow">${escapeHtml(pt.id)}</td>`;
+        usedCocs.forEach(c => {
+            t += `<td style="text-align:center;">${(pt.cocs||[]).includes(c) ? '✓' : ''}</td>`;
+        });
+        t += '</tr>';
+    });
+    t += '<tr><td class="tally-yellow" style="font-style:italic;">Total</td>';
+    usedCocs.forEach(c => {
+        const n = pts.filter(p => (p.cocs||[]).includes(c)).length;
+        t += `<td style="text-align:center;font-weight:800;">${n}</td>`;
+    });
+    t += '</tr></tbody></table>';
+    return `<div class="overlay-wrapper" style="cursor:grab;">${t}</div>`;
+}
+
+function renderTallyTable() {
+    const pts = getTallyEntries();
+
+    if (!pts.length || !state.showTally) {
+        if (_tallyMarker) { overlayLayer.removeLayer(_tallyMarker); _tallyMarker = null; }
+        return;
+    }
+
+    const usedCocs = getUsedCocs(pts);
+    const html = _buildTallyHtml(pts, usedCocs);
+    const ll   = state.tallyLatLng || _defaultLatLng(0.65, 0.92);
+
+    if (_tallyMarker) {
+        // Update content via innerHTML so Leaflet's drag binding on the icon element is preserved
+        const el = _tallyMarker.getElement();
+        if (el) el.innerHTML = html;
+        if (state.tallyLatLng) _tallyMarker.setLatLng([state.tallyLatLng.lat, state.tallyLatLng.lng]);
+    } else {
+        _tallyMarker = L.marker([ll.lat, ll.lng], {
+            icon: L.divIcon({ html, iconSize: [0,0], iconAnchor: [0,0], className: '' }),
+            interactive: true, draggable: true, pane: 'overlayMarkerPane'
+        }).addTo(overlayLayer);
+        _tallyMarker.on('dragend', () => {
+            const p = _tallyMarker.getLatLng();
+            state.tallyLatLng = { lat: p.lat, lng: p.lng };
+        });
+    }
+
+    setTimeout(() => {
+        const el = _tallyMarker && _tallyMarker.getElement();
+        if (!el) return;
+        const wrapper = el.querySelector('.overlay-wrapper');
+        if (wrapper) _blockOverlayClicks(wrapper);
+    }, 0);
+}
+
+function renderLegend() {
+    const combos = getUsedIconCombos(state.points);
+    if (!combos.length) {
+        if (_legendMarker) { overlayLayer.removeLayer(_legendMarker); _legendMarker = null; }
+        return;
+    }
+
+    // Don't clobber an active label edit
+    if (_legendMarker) {
+        const el = _legendMarker.getElement();
+        if (el && el.contains(document.activeElement)) return;
+    }
+
+    let t = '<table class="overlay-table">';
+    t += `<tr><td colspan="2"
+              style="text-align:center;font-weight:800;font-size:calc(var(--label-fs) + 1px);padding:5px 10px;
+                     cursor:grab;user-select:none;background:white;
+                     border-bottom:1.5px solid #334155;">Legend</td></tr>`;
+    combos.forEach(({ icon, color }) => {
+        const key   = getLegendKey(icon, color);
+        const label = (state.legendLabels[key]) || getDefaultLabel(icon);
+        const svg   = iconGenerators[icon](getColor(color));
+        t += `<tr>
+            <td style="padding:4px 6px;text-align:center;vertical-align:middle;border:1px solid #334155;cursor:grab;background:#fef08a;">
+                <div style="width:20px;height:20px;display:inline-flex;">${svg}</div>
+            </td>
+            <td contenteditable="true" data-legend-key="${escapeHtml(key)}"
+                style="border:1px solid #334155;padding:4px 6px;min-width:120px;
+                       outline:none;cursor:text;background:#fef08a;">${escapeHtml(label)}</td>
+        </tr>`;
+    });
+    t += '</table>';
+    const html = `<div class="overlay-wrapper">${t}</div>`;
+    const ll   = state.legendLatLng || _defaultLatLng(0.01, 0.20);
+
+    if (_legendMarker) {
+        const el = _legendMarker.getElement();
+        if (el) el.innerHTML = html;
+        if (state.legendLatLng) _legendMarker.setLatLng([state.legendLatLng.lat, state.legendLatLng.lng]);
+    } else {
+        _legendMarker = L.marker([ll.lat, ll.lng], {
+            icon: L.divIcon({ html, iconSize: [0,0], iconAnchor: [0,0], className: '' }),
+            interactive: true, draggable: true, pane: 'overlayMarkerPane'
+        }).addTo(overlayLayer);
+        _legendMarker.on('dragend', () => {
+            const p = _legendMarker.getLatLng();
+            state.legendLatLng = { lat: p.lat, lng: p.lng };
+        });
+    }
+
+    setTimeout(() => {
+        const el = _legendMarker && _legendMarker.getElement();
+        if (!el) return;
+        const wrapper = el.querySelector('.overlay-wrapper');
+        if (wrapper) _blockOverlayClicks(wrapper);
+        // Editable label cells: stop mousedown so drag doesn't start while editing
+        el.querySelectorAll('[data-legend-key]').forEach(cell => {
+            cell.addEventListener('mousedown', e => e.stopPropagation());
+            cell.addEventListener('blur', () => {
+                state.legendLabels[cell.getAttribute('data-legend-key')] = cell.textContent.trim();
+            });
+        });
+    }, 0);
+}
+
+// ─── Tally toggle ────────────────────────────────────────────────
+
+function toggleHideTally(hide) {
+    state.showTally = !hide;
+    renderTallyTable();
+}
+
+function toggleHideCocs(hide) {
+    state.hideCocs = hide;
+    renderAll();   // re-renders all point callouts to show/hide COC rows
+}
+
+// ─── Info overlay (FDEP + editable Figure label) ────────────────
+
+function renderInfoOverlay() {
+    if (!state.imageUri) {
+        if (_infoMarker) { overlayLayer.removeLayer(_infoMarker); _infoMarker = null; }
+        return;
+    }
+
+    const fdepId   = document.getElementById('fdep-id').value.trim() || 'N/A';
+    const figLabel = state.figureLabel || 'Figure 1';
+
+    // Smart-update: refresh text only — preserves drag binding on the marker element
+    if (_infoMarker) {
+        const el = _infoMarker.getElement();
+        if (el) {
+            const fdepEl = el.querySelector('[data-fdep-text]');
+            if (fdepEl) {
+                fdepEl.textContent = `FDEP Facility ID: ${fdepId}`;
+                const empty = !document.getElementById('fdep-id').value.trim();
+                fdepEl.style.background = empty ? '#fecaca' : 'white';
+                fdepEl.style.color      = empty ? '#b91c1c' : '#000';
+            }
+            const figEl  = el.querySelector('[data-fig-label]');
+            if (figEl && figEl !== document.activeElement) figEl.textContent = figLabel;
+        }
+        return;
+    }
+
+    // First appearance: create draggable marker
+    const ll   = state.infoLatLng || _defaultLatLng(0.01, 0.03);
+    const empty = !document.getElementById('fdep-id').value.trim();
+    const fdepBg   = empty ? '#fecaca' : 'white';
+    const fdepColor = empty ? '#b91c1c' : '#000';
+    const html = `<div class="overlay-wrapper">
+        <table style="border-collapse:collapse;font-size:var(--label-fs);font-weight:700;white-space:nowrap;">
+            <tr><td data-fdep-text
+                    style="padding:4px 9px;cursor:grab;user-select:none;
+                           background:${fdepBg};color:${fdepColor};
+                           border-bottom:1.5px solid #334155;">
+                FDEP Facility ID: ${escapeHtml(fdepId)}
+            </td></tr>
+            <tr><td data-fig-label contenteditable="true"
+                    style="padding:4px 9px;cursor:text;background:white;min-width:90px;outline:none;">
+                ${escapeHtml(figLabel)}
+            </td></tr>
+        </table>
+    </div>`;
+
+    _infoMarker = L.marker([ll.lat, ll.lng], {
+        icon: L.divIcon({ html, iconSize: [0,0], iconAnchor: [0,0], className: '' }),
+        interactive: true, draggable: true, pane: 'overlayMarkerPane'
+    }).addTo(overlayLayer);
+
+    _infoMarker.on('dragend', () => {
+        const p = _infoMarker.getLatLng();
+        state.infoLatLng = { lat: p.lat, lng: p.lng };
+    });
+
+    setTimeout(() => {
+        const el = _infoMarker && _infoMarker.getElement();
+        if (!el) return;
+        const wrapper = el.querySelector('.overlay-wrapper');
+        if (wrapper) _blockOverlayClicks(wrapper);
+        const figEl = el.querySelector('[data-fig-label]');
+        if (figEl) {
+            // Stop mousedown on the editable cell so drag doesn't start while editing
+            figEl.addEventListener('mousedown', e => e.stopPropagation());
+            figEl.addEventListener('input', () => {
+                state.figureLabel = figEl.textContent.trim() || 'Figure 1';
+            });
+        }
+    }, 0);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// CANVAS HELPERS FOR PDF — tally + legend
+// ═══════════════════════════════════════════════════════════════
+
+function _drawInfoBoxOnCanvas(ctx) {
+    // Use state.fontSize directly — same proportion as seen on screen
+    const fontSize  = state.fontSize;
+    const padX      = Math.round(fontSize * 0.55);
+    const rowH      = Math.round(fontSize * 1.64);
+    const lineW     = 1;
+
+    ctx.save();
+    ctx.font = `bold ${fontSize}px Arial, sans-serif`;
+    ctx.textBaseline = 'middle';
+
+    const fdepId   = document.getElementById('fdep-id').value.trim() || 'N/A';
+    const figLabel = state.figureLabel || 'Figure 1';
+    const fdepText = `FDEP Facility ID: ${fdepId}`;
+
+    const boxW = Math.max(ctx.measureText(fdepText).width, ctx.measureText(figLabel).width) + padX * 2;
+
+    let bx, by;
+    if (state.infoLatLng) {
+        bx = state.infoLatLng.lng;
+        by = state.imgHeight - state.infoLatLng.lat;
+    } else {
+        bx = 10;
+        by = 8;
+    }
+    bx = Math.max(0, Math.min(state.imgWidth  - boxW,      bx));
+    by = Math.max(0, Math.min(state.imgHeight - rowH * 2,  by));
+
+    // White fill + border
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(bx, by, boxW, rowH * 2);
+    ctx.strokeStyle = '#000'; ctx.lineWidth = lineW;
+    ctx.strokeRect(bx, by, boxW, rowH * 2);
+    // Dividing line
+    ctx.beginPath(); ctx.moveTo(bx, by + rowH); ctx.lineTo(bx + boxW, by + rowH); ctx.stroke();
+
+    ctx.fillStyle = '#000';
+    ctx.fillText(fdepText, bx + padX, by + rowH / 2);
+    ctx.fillText(figLabel, bx + padX, by + rowH + rowH / 2);
+    ctx.restore();
+}
+
+function _drawTallyOnCanvas(ctx) {
+    if (!state.showTally) return;
+    const pts = getTallyEntries();
+    if (!pts.length) return;
+    const usedCocs = getUsedCocs(pts);
+
+    ctx.save();
+    const fs   = state.fontSize;
+    ctx.font = `bold ${fs}px Arial, sans-serif`;
+    ctx.textBaseline = 'middle';
+
+    const pad  = Math.round(fs * 0.64);
+    const rowH = Math.round(fs * 2.0);
+    const YELLOW = '#fef08a';
+
+    // Measure column widths (use "ID" not "Marker ID")
+    const mw = t => ctx.measureText(t).width + pad * 2;
+    const col0W = Math.max(mw('ID'), mw('Total'), ...pts.map(p => mw(p.id)));
+    const colWs  = usedCocs.length ? usedCocs.map(c => Math.max(mw(c), 28)) : [];
+    const tableW = col0W + colWs.reduce((a, b) => a + b, 0);
+    const dataRows = pts.length;
+    const totalRows = 1 + dataRows + 1; // header + data + total
+    const tableH = rowH * totalRows;
+
+    // Position — convert lat/lng (map-space) → canvas pixels
+    let tx, ty;
+    if (state.tallyLatLng) {
+        tx = state.tallyLatLng.lng;
+        ty = state.imgHeight - state.tallyLatLng.lat;
+    } else {
+        tx = state.imgWidth  - tableW  - 20;
+        ty = state.imgHeight - tableH  - 20;
+    }
+    tx = Math.max(0, Math.min(state.imgWidth  - tableW,  tx));
+    ty = Math.max(0, Math.min(state.imgHeight - tableH,  ty));
+
+    const drawRow = (ry, col0Text, cocs, isHeader, isTotalRow) => {
+        ctx.fillStyle = YELLOW; ctx.fillRect(tx, ry, col0W, rowH);
+        ctx.fillStyle = isTotalRow ? '#555' : '#000';
+        if (isTotalRow) ctx.font = `italic bold ${fs}px Arial, sans-serif`;
+        ctx.fillText(col0Text, tx + pad, ry + rowH / 2);
+        ctx.font = `bold ${fs}px Arial, sans-serif`;
+        let cx = tx + col0W;
+        colWs.forEach((cw, i) => {
+            ctx.fillStyle = '#fff'; ctx.fillRect(cx, ry, cw, rowH);
+            ctx.fillStyle = '#000';
+            if (isHeader) {
+                ctx.fillText(usedCocs[i], cx + pad, ry + rowH / 2);
+            } else if (isTotalRow) {
+                const count = pts.filter(p => (p.cocs || []).includes(usedCocs[i])).length;
+                ctx.textAlign = 'center';
+                ctx.font = `bold ${fs}px Arial, sans-serif`;
+                ctx.fillText(String(count), cx + cw / 2, ry + rowH / 2);
+                ctx.textAlign = 'left';
+            } else if (cocs && cocs.includes(usedCocs[i])) {
+                ctx.textAlign = 'center';
+                ctx.fillText('✓', cx + cw / 2, ry + rowH / 2);
+                ctx.textAlign = 'left';
+            }
+            cx += cw;
+        });
+    };
+
+    drawRow(ty, 'ID', null, true, false);
+    pts.forEach((pt, i) => drawRow(ty + rowH * (i + 1), pt.id, pt.cocs || [], false, false));
+    drawRow(ty + rowH * (dataRows + 1), 'Total', null, false, true);
+
+    // Grid lines
+    ctx.strokeStyle = '#334155'; ctx.lineWidth = 1;
+    ctx.strokeRect(tx, ty, tableW, tableH);
+    for (let r = 1; r < totalRows; r++) {
+        ctx.beginPath(); ctx.moveTo(tx, ty + r * rowH); ctx.lineTo(tx + tableW, ty + r * rowH); ctx.stroke();
+    }
+    ctx.beginPath(); ctx.moveTo(tx + col0W, ty); ctx.lineTo(tx + col0W, ty + tableH); ctx.stroke();
+    let cxLine = tx + col0W;
+    colWs.slice(0, -1).forEach(cw => {
+        cxLine += cw;
+        ctx.beginPath(); ctx.moveTo(cxLine, ty); ctx.lineTo(cxLine, ty + tableH); ctx.stroke();
+    });
+
+    ctx.restore();
+}
+
+async function _drawLegendOnCanvas(ctx) {
+    const combos = getUsedIconCombos(state.points);
+    if (!combos.length) return;
+
+    ctx.save();
+    const fs      = state.fontSize;
+    const pad     = Math.round(fs * 0.55);
+    const iconSz  = Math.round(fs * 1.5);
+    const rowH    = Math.round(fs * 2.2);
+    const titleH  = Math.round(fs * 2.0);
+    const iconColW = iconSz + pad * 2;
+
+    // Measure label column width
+    ctx.font = `${fs}px Arial, sans-serif`;
+    ctx.textBaseline = 'middle';
+    const labelW = combos.reduce((m, { icon, color }) => {
+        const key   = getLegendKey(icon, color);
+        const label = (state.legendLabels[key]) || getDefaultLabel(icon);
+        return Math.max(m, ctx.measureText(label).width + pad * 2);
+    }, 100);
+    const tableW = iconColW + labelW;
+    const tableH = titleH + rowH * combos.length;
+
+    let lx, ly;
+    if (state.legendLatLng) {
+        lx = state.legendLatLng.lng;
+        ly = state.imgHeight - state.legendLatLng.lat;
+    } else { lx = state.imgWidth * 0.01; ly = state.imgHeight * 0.15; }
+    lx = Math.max(0, Math.min(state.imgWidth  - tableW,  lx));
+    ly = Math.max(0, Math.min(state.imgHeight - tableH,  ly));
+
+    // Outer box
+    ctx.fillStyle = '#fff'; ctx.fillRect(lx, ly, tableW, tableH);
+    ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.5;
+    ctx.strokeRect(lx, ly, tableW, tableH);
+
+    // "Legend" title
+    ctx.font = `bold ${Math.round(fs * 1.1)}px Arial, sans-serif`;
+    ctx.fillStyle = '#000'; ctx.textAlign = 'center';
+    ctx.fillText('Legend', lx + tableW / 2, ly + titleH / 2);
+    ctx.textAlign = 'left';
+    ctx.strokeStyle = '#334155'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(lx, ly + titleH); ctx.lineTo(lx + tableW, ly + titleH); ctx.stroke();
+
+    // Icon + label rows
+    for (let i = 0; i < combos.length; i++) {
+        const { icon, color } = combos[i];
+        const ry    = ly + titleH + i * rowH;
+        const key   = getLegendKey(icon, color);
+        const label = (state.legendLabels[key]) || getDefaultLabel(icon);
+
+        // Light yellow fill for entire row
+        ctx.fillStyle = '#fef08a';
+        ctx.fillRect(lx, ry, tableW, rowH);
+
+        if (i > 0) {
+            ctx.strokeStyle = '#334155'; ctx.lineWidth = 0.5;
+            ctx.beginPath(); ctx.moveTo(lx, ry); ctx.lineTo(lx + tableW, ry); ctx.stroke();
+        }
+        // Icon cell
+        const svgImg = await _loadSvg(iconGenerators[icon](getColor(color)));
+        ctx.drawImage(svgImg, lx + pad, ry + (rowH - iconSz) / 2, iconSz, iconSz);
+
+        // Label
+        ctx.font = `${fs}px Arial, sans-serif`;
+        ctx.fillStyle = '#000';
+        ctx.fillText(label, lx + iconColW + pad, ry + rowH / 2);
+    }
+    // Vertical divider between icon and label cols
+    ctx.strokeStyle = '#334155'; ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(lx + iconColW, ly + titleH);
+    ctx.lineTo(lx + iconColW, ly + tableH);
+    ctx.stroke();
+
+    ctx.restore();
+}
+// ═══════════════════════════════════════════════════════════════
+// INITIALISATION
+// ═══════════════════════════════════════════════════════════════
+updateIconPreviews();
+initCocList();
+
+// Keep FDEP display in sync as the user types; toggle red when empty
+document.getElementById('fdep-id').addEventListener('input', function() {
+    if (_infoMarker) {
+        const el     = _infoMarker.getElement();
+        const fdepEl = el && el.querySelector('[data-fdep-text]');
+        if (fdepEl) {
+            const val   = this.value.trim();
+            const empty = !val;
+            fdepEl.textContent    = `FDEP Facility ID: ${val || 'N/A'}`;
+            fdepEl.style.background = empty ? '#fecaca' : 'white';
+            fdepEl.style.color      = empty ? '#b91c1c' : '#000';
+        }
+    }
+});
+
+// Restore a previously saved session
+if (state.imageUri) {
+    // Backfill arrays for sessions saved before these features existed
+    if (!Array.isArray(state.highlights)) state.highlights = [];
+    if (!Array.isArray(state.cocBoxes))   state.cocBoxes   = [];
+    _cidCounter = state.comments.reduce((m, c) => Math.max(m, (c._cid || 0) + 1), 1);
+    _hidCounter = state.highlights.reduce((m, h) => Math.max(m, (h._hid || 0) + 1), 1);
+    _bidCounter = state.cocBoxes.reduce((m, b) => Math.max(m, (b._bid || 0) + 1), 1);
+    if (state.fdepId) document.getElementById('fdep-id').value = state.fdepId;
+    document.getElementById('tally-hide-toggle').checked  = (state.showTally === false);
+    document.getElementById('hide-cocs-toggle').checked   = (state.hideCocs === true);
+    if (state.fontSize) {
+        document.getElementById('label-font-size').value = state.fontSize;
+        document.getElementById('font-size-val').textContent = state.fontSize;
+        document.documentElement.style.setProperty('--label-fs', state.fontSize + 'px');
+    }    document.getElementById('img-status').textContent = '✓ Session restored.';
+    document.getElementById('map-placeholder').style.display = 'none';
+    loadMap(); // also calls renderAll()
+}
+</script>
+</body>
+</html>
