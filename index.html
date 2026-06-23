@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -1581,25 +1582,41 @@ function _loadSvg(svgStr) {
 }
 
 /**
+ * Scale factor converting an on-screen CSS-pixel size into native image
+ * pixels for the PDF canvas, so exported markups match the preview exactly.
+ * On screen a markup is authored in CSS px and scaled by
+ *   --zoom-scale = 2^(zoom - referenceZoom),
+ * and at the reference (fit) zoom one image pixel spans 2^referenceZoom
+ * screen pixels. So a CSS-px value occupies value * 2^(-referenceZoom)
+ * image pixels — which is what the PDF must draw.
+ */
+function _pdfScale() {
+    return Math.pow(2, -(state.referenceZoom || 0));
+}
+
+/**
  * Draw a stacked callout label (one box per row, all equal width).
  * rows      — array of strings; first is Point ID, rest are COCs
  * alignRight — true → stack extends LEFT from (x, y)
  */
 function _drawLabel(ctx, rows, x, y, alignRight) {
     if (!Array.isArray(rows)) rows = [rows];
+    const sc = _pdfScale();
     ctx.save();
-    // Use state.fontSize directly in canvas pixels — this preserves the same
-    // text-to-marker proportion that is visible in the map preview.
     const fs   = state.fontSize;
     const padX = Math.round(fs * 0.55);
     const rowH = Math.round(fs * 1.64);
     ctx.font = `bold ${fs}px Arial, sans-serif`;
     ctx.textBaseline = 'middle';
-    // All rows share the width of the widest entry
+    // Widest entry sets the box width (measured in local CSS px)
     const bw = rows.reduce((m, r) => Math.max(m, ctx.measureText(r).width), 0) + padX * 2;
     const totalH = rows.length * rowH;
-    const bx = alignRight ? x - bw : x;
-    const by = y - totalH / 2;
+
+    // Anchor at the callout endpoint, then scale the local CSS-px design to image px
+    ctx.translate(x, y);
+    ctx.scale(sc, sc);
+    const bx = alignRight ? -bw : 0;
+    const by = -totalH / 2;
 
     // White halo behind the whole stack
     ctx.shadowColor = 'white'; ctx.shadowBlur = 5;
@@ -1608,74 +1625,8 @@ function _drawLabel(ctx, rows, x, y, alignRight) {
 
     rows.forEach((row, i) => {
         const ry = by + i * rowH;
-        // First row (Point ID) = yellow; subsequent rows (COCs) = white
         ctx.fillStyle = i === 0 ? '#fef08a' : 'white';
         ctx.fillRect(bx, ry, bw, rowH);
-        // Border — full rect on first row; only L/R/bottom on subsequent rows
-        ctx.strokeStyle = '#000'; ctx.lineWidth = 1;
-        if (i === 0) {
-            ctx.strokeRect(bx, ry, bw, rowH);
-        } else {
-            ctx.beginPath();
-            ctx.moveTo(bx,      ry); ctx.lineTo(bx,      ry + rowH); // left
-            ctx.moveTo(bx + bw, ry); ctx.lineTo(bx + bw, ry + rowH); // right
-            ctx.moveTo(bx,      ry + rowH); ctx.lineTo(bx + bw, ry + rowH); // bottom
-            ctx.stroke();
-        }
-        // Text
-        ctx.fillStyle = '#000'; ctx.fillText(row, bx + padX, ry + rowH / 2);
-    });
-    ctx.restore();
-}
-
-/** Draw a note/comment box onto the canvas */
-function _drawCommentBox(ctx, c, cx, cy) {
-    ctx.save();
-    ctx.fillStyle = 'white'; ctx.fillRect(cx, cy, c.width, c.height);
-    ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.strokeRect(cx, cy, c.width, c.height);
-    ctx.fillStyle = '#111';
-    ctx.font = 'bold 14px Arial, sans-serif';
-    ctx.textBaseline = 'top';
-    // Word-wrap is not trivial; split on newlines and clip to box width
-    c.text.split('\n').forEach((line, i) => {
-        ctx.fillText(line, cx + 10, cy + 10 + i * 19, c.width - 20);
-    });
-    ctx.restore();
-}
-
-/** Draw a highlight markup rectangle onto the canvas (top-left anchored) */
-function _drawHighlightCanvas(ctx, h) {
-    const x = h.lng;
-    const y = state.imgHeight - h.lat;
-    ctx.save();
-    ctx.globalAlpha = h.opacity;
-    ctx.fillStyle   = h.color;
-    ctx.fillRect(x, y, h.width, h.height);
-    ctx.restore();
-}
-
-/** Draw a standalone COC label box (stacked white rows, top-left anchored) */
-function _drawCocBoxCanvas(ctx, b) {
-    const rows = b.cocs || [];
-    if (!rows.length) return;
-    ctx.save();
-    const fs   = state.fontSize;
-    const padX = Math.round(fs * 0.55);
-    const rowH = Math.round(fs * 1.64);
-    ctx.font = `bold ${fs}px Arial, sans-serif`;
-    ctx.textBaseline = 'middle';
-    const bw = rows.reduce((m, r) => Math.max(m, ctx.measureText(r).width), 0) + padX * 2;
-    const bx = b.lng;
-    const by = state.imgHeight - b.lat;
-
-    // White halo behind the whole stack
-    ctx.shadowColor = 'white'; ctx.shadowBlur = 5;
-    ctx.fillStyle = 'white'; ctx.fillRect(bx - 2, by - 2, bw + 4, rows.length * rowH + 4);
-    ctx.shadowBlur = 0;
-
-    rows.forEach((row, i) => {
-        const ry = by + i * rowH;
-        ctx.fillStyle = 'white'; ctx.fillRect(bx, ry, bw, rowH);
         ctx.strokeStyle = '#000'; ctx.lineWidth = 1;
         if (i === 0) {
             ctx.strokeRect(bx, ry, bw, rowH);
@@ -1687,6 +1638,73 @@ function _drawCocBoxCanvas(ctx, b) {
             ctx.stroke();
         }
         ctx.fillStyle = '#000'; ctx.fillText(row, bx + padX, ry + rowH / 2);
+    });
+    ctx.restore();
+}
+
+/** Draw a note/comment box onto the canvas */
+function _drawCommentBox(ctx, c, cx, cy) {
+    const sc = _pdfScale();
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(sc, sc);
+    ctx.fillStyle = 'white'; ctx.fillRect(0, 0, c.width, c.height);
+    ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.strokeRect(0, 0, c.width, c.height);
+    ctx.fillStyle = '#111';
+    ctx.font = 'bold 14px Arial, sans-serif';
+    ctx.textBaseline = 'top';
+    c.text.split('\n').forEach((line, i) => {
+        ctx.fillText(line, 10, 10 + i * 19, c.width - 20);
+    });
+    ctx.restore();
+}
+
+/** Draw a highlight markup rectangle onto the canvas (top-left anchored) */
+function _drawHighlightCanvas(ctx, h) {
+    const sc = _pdfScale();
+    ctx.save();
+    ctx.translate(h.lng, state.imgHeight - h.lat);
+    ctx.scale(sc, sc);
+    ctx.globalAlpha = h.opacity;
+    ctx.fillStyle   = h.color;
+    ctx.fillRect(0, 0, h.width, h.height);
+    ctx.restore();
+}
+
+/** Draw a standalone COC label box (stacked white rows, top-left anchored) */
+function _drawCocBoxCanvas(ctx, b) {
+    const rows = b.cocs || [];
+    if (!rows.length) return;
+    const sc = _pdfScale();
+    ctx.save();
+    const fs   = state.fontSize;
+    const padX = Math.round(fs * 0.55);
+    const rowH = Math.round(fs * 1.64);
+    ctx.font = `bold ${fs}px Arial, sans-serif`;
+    ctx.textBaseline = 'middle';
+    const bw = rows.reduce((m, r) => Math.max(m, ctx.measureText(r).width), 0) + padX * 2;
+
+    ctx.translate(b.lng, state.imgHeight - b.lat);
+    ctx.scale(sc, sc);
+
+    ctx.shadowColor = 'white'; ctx.shadowBlur = 5;
+    ctx.fillStyle = 'white'; ctx.fillRect(-2, -2, bw + 4, rows.length * rowH + 4);
+    ctx.shadowBlur = 0;
+
+    rows.forEach((row, i) => {
+        const ry = i * rowH;
+        ctx.fillStyle = 'white'; ctx.fillRect(0, ry, bw, rowH);
+        ctx.strokeStyle = '#000'; ctx.lineWidth = 1;
+        if (i === 0) {
+            ctx.strokeRect(0, ry, bw, rowH);
+        } else {
+            ctx.beginPath();
+            ctx.moveTo(0,  ry); ctx.lineTo(0,  ry + rowH);
+            ctx.moveTo(bw, ry); ctx.lineTo(bw, ry + rowH);
+            ctx.moveTo(0,  ry + rowH); ctx.lineTo(bw, ry + rowH);
+            ctx.stroke();
+        }
+        ctx.fillStyle = '#000'; ctx.fillText(row, padX, ry + rowH / 2);
     });
     ctx.restore();
 }
@@ -1725,16 +1743,20 @@ async function generatePDF() {
         }
 
         // ── Draw each point marker + callout AFTER notes ──
+        const sc = _pdfScale();
         for (const pt of state.points) {
             const { x: px, y: py } = toPx(pt.lat, pt.lng);
-            const s = pt.size;
+            const s = pt.size * sc;                       // icon size scales with the map
+
+            // Callout offset is a CSS-px value on screen → convert to image px
+            const { dx, dy } = pt.callout;
+            const ex = px + dx * sc, ey = py + dy * sc;
 
             // Leader line drawn FIRST so the icon paints over it
-            const { dx, dy } = pt.callout;
             ctx.save();
-            ctx.shadowColor = 'white'; ctx.shadowBlur = 3;
-            ctx.strokeStyle = '#000'; ctx.lineWidth = 2;
-            ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + dx, py + dy); ctx.stroke();
+            ctx.shadowColor = 'white'; ctx.shadowBlur = 3 * sc;
+            ctx.strokeStyle = '#000'; ctx.lineWidth = 2 * sc;
+            ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(ex, ey); ctx.stroke();
             ctx.restore();
 
             // SVG marker icon drawn AFTER the line so it sits on top
@@ -1743,7 +1765,7 @@ async function generatePDF() {
             ctx.drawImage(svgImg, px - s / 2, py - s / 2, s, s);
 
             // Label stack (Point ID + COCs, respecting hideCocs toggle)
-            _drawLabel(ctx, [pt.id, ...(state.hideCocs ? [] : (pt.cocs || []))], px + dx, py + dy, dx < 0);
+            _drawLabel(ctx, [pt.id, ...(state.hideCocs ? [] : (pt.cocs || []))], ex, ey, dx < 0);
         }
 
         // ── Draw legend and tally table ──
@@ -2106,11 +2128,10 @@ function renderInfoOverlay() {
 // ═══════════════════════════════════════════════════════════════
 
 function _drawInfoBoxOnCanvas(ctx) {
-    // Use state.fontSize directly — same proportion as seen on screen
+    const sc = _pdfScale();
     const fontSize  = state.fontSize;
     const padX      = Math.round(fontSize * 0.55);
     const rowH      = Math.round(fontSize * 1.64);
-    const lineW     = 1;
 
     ctx.save();
     ctx.font = `bold ${fontSize}px Arial, sans-serif`;
@@ -2121,29 +2142,31 @@ function _drawInfoBoxOnCanvas(ctx) {
     const fdepText = `FDEP Facility ID: ${fdepId}`;
 
     const boxW = Math.max(ctx.measureText(fdepText).width, ctx.measureText(figLabel).width) + padX * 2;
+    const boxH = rowH * 2;
 
+    // Anchor (top-left) in image px; clamp using the scaled footprint
     let bx, by;
     if (state.infoLatLng) {
         bx = state.infoLatLng.lng;
         by = state.imgHeight - state.infoLatLng.lat;
     } else {
-        bx = 10;
-        by = 8;
+        bx = 10; by = 8;
     }
-    bx = Math.max(0, Math.min(state.imgWidth  - boxW,      bx));
-    by = Math.max(0, Math.min(state.imgHeight - rowH * 2,  by));
+    bx = Math.max(0, Math.min(state.imgWidth  - boxW * sc, bx));
+    by = Math.max(0, Math.min(state.imgHeight - boxH * sc, by));
 
-    // White fill + border
+    ctx.translate(bx, by);
+    ctx.scale(sc, sc);
+
     ctx.fillStyle = '#fff';
-    ctx.fillRect(bx, by, boxW, rowH * 2);
-    ctx.strokeStyle = '#000'; ctx.lineWidth = lineW;
-    ctx.strokeRect(bx, by, boxW, rowH * 2);
-    // Dividing line
-    ctx.beginPath(); ctx.moveTo(bx, by + rowH); ctx.lineTo(bx + boxW, by + rowH); ctx.stroke();
+    ctx.fillRect(0, 0, boxW, boxH);
+    ctx.strokeStyle = '#000'; ctx.lineWidth = 1;
+    ctx.strokeRect(0, 0, boxW, boxH);
+    ctx.beginPath(); ctx.moveTo(0, rowH); ctx.lineTo(boxW, rowH); ctx.stroke();
 
     ctx.fillStyle = '#000';
-    ctx.fillText(fdepText, bx + padX, by + rowH / 2);
-    ctx.fillText(figLabel, bx + padX, by + rowH + rowH / 2);
+    ctx.fillText(fdepText, padX, rowH / 2);
+    ctx.fillText(figLabel, padX, rowH + rowH / 2);
     ctx.restore();
 }
 
@@ -2153,6 +2176,7 @@ function _drawTallyOnCanvas(ctx) {
     if (!pts.length) return;
     const usedCocs = getUsedCocs(pts);
 
+    const sc = _pdfScale();
     ctx.save();
     const fs   = state.fontSize;
     ctx.font = `bold ${fs}px Arial, sans-serif`;
@@ -2162,7 +2186,7 @@ function _drawTallyOnCanvas(ctx) {
     const rowH = Math.round(fs * 2.0);
     const YELLOW = '#fef08a';
 
-    // Measure column widths (use "ID" not "Marker ID")
+    // Measure column widths in local (CSS-px) units
     const mw = t => ctx.measureText(t).width + pad * 2;
     const col0W = Math.max(mw('ID'), mw('Total'), ...pts.map(p => mw(p.id)));
     const colWs  = usedCocs.length ? usedCocs.map(c => Math.max(mw(c), 28)) : [];
@@ -2171,25 +2195,28 @@ function _drawTallyOnCanvas(ctx) {
     const totalRows = 1 + dataRows + 1; // header + data + total
     const tableH = rowH * totalRows;
 
-    // Position — convert lat/lng (map-space) → canvas pixels
-    let tx, ty;
+    // Anchor (top-left) in image px; clamp using the scaled footprint
+    let ax, ay;
     if (state.tallyLatLng) {
-        tx = state.tallyLatLng.lng;
-        ty = state.imgHeight - state.tallyLatLng.lat;
+        ax = state.tallyLatLng.lng;
+        ay = state.imgHeight - state.tallyLatLng.lat;
     } else {
-        tx = state.imgWidth  - tableW  - 20;
-        ty = state.imgHeight - tableH  - 20;
+        ax = state.imgWidth  - tableW * sc - 20;
+        ay = state.imgHeight - tableH * sc - 20;
     }
-    tx = Math.max(0, Math.min(state.imgWidth  - tableW,  tx));
-    ty = Math.max(0, Math.min(state.imgHeight - tableH,  ty));
+    ax = Math.max(0, Math.min(state.imgWidth  - tableW * sc,  ax));
+    ay = Math.max(0, Math.min(state.imgHeight - tableH * sc,  ay));
+
+    ctx.translate(ax, ay);
+    ctx.scale(sc, sc);
 
     const drawRow = (ry, col0Text, cocs, isHeader, isTotalRow) => {
-        ctx.fillStyle = YELLOW; ctx.fillRect(tx, ry, col0W, rowH);
+        ctx.fillStyle = YELLOW; ctx.fillRect(0, ry, col0W, rowH);
         ctx.fillStyle = isTotalRow ? '#555' : '#000';
         if (isTotalRow) ctx.font = `italic bold ${fs}px Arial, sans-serif`;
-        ctx.fillText(col0Text, tx + pad, ry + rowH / 2);
+        ctx.fillText(col0Text, pad, ry + rowH / 2);
         ctx.font = `bold ${fs}px Arial, sans-serif`;
-        let cx = tx + col0W;
+        let cx = col0W;
         colWs.forEach((cw, i) => {
             ctx.fillStyle = '#fff'; ctx.fillRect(cx, ry, cw, rowH);
             ctx.fillStyle = '#000';
@@ -2210,21 +2237,21 @@ function _drawTallyOnCanvas(ctx) {
         });
     };
 
-    drawRow(ty, 'ID', null, true, false);
-    pts.forEach((pt, i) => drawRow(ty + rowH * (i + 1), pt.id, pt.cocs || [], false, false));
-    drawRow(ty + rowH * (dataRows + 1), 'Total', null, false, true);
+    drawRow(0, 'ID', null, true, false);
+    pts.forEach((pt, i) => drawRow(rowH * (i + 1), pt.id, pt.cocs || [], false, false));
+    drawRow(rowH * (dataRows + 1), 'Total', null, false, true);
 
     // Grid lines
     ctx.strokeStyle = '#334155'; ctx.lineWidth = 1;
-    ctx.strokeRect(tx, ty, tableW, tableH);
+    ctx.strokeRect(0, 0, tableW, tableH);
     for (let r = 1; r < totalRows; r++) {
-        ctx.beginPath(); ctx.moveTo(tx, ty + r * rowH); ctx.lineTo(tx + tableW, ty + r * rowH); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, r * rowH); ctx.lineTo(tableW, r * rowH); ctx.stroke();
     }
-    ctx.beginPath(); ctx.moveTo(tx + col0W, ty); ctx.lineTo(tx + col0W, ty + tableH); ctx.stroke();
-    let cxLine = tx + col0W;
+    ctx.beginPath(); ctx.moveTo(col0W, 0); ctx.lineTo(col0W, tableH); ctx.stroke();
+    let cxLine = col0W;
     colWs.slice(0, -1).forEach(cw => {
         cxLine += cw;
-        ctx.beginPath(); ctx.moveTo(cxLine, ty); ctx.lineTo(cxLine, ty + tableH); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cxLine, 0); ctx.lineTo(cxLine, tableH); ctx.stroke();
     });
 
     ctx.restore();
@@ -2234,6 +2261,7 @@ async function _drawLegendOnCanvas(ctx) {
     const combos = getUsedIconCombos(state.points);
     if (!combos.length) return;
 
+    const sc = _pdfScale();
     ctx.save();
     const fs      = state.fontSize;
     const pad     = Math.round(fs * 0.55);
@@ -2242,7 +2270,7 @@ async function _drawLegendOnCanvas(ctx) {
     const titleH  = Math.round(fs * 2.0);
     const iconColW = iconSz + pad * 2;
 
-    // Measure label column width
+    // Measure label column width (local CSS-px units)
     ctx.font = `${fs}px Arial, sans-serif`;
     ctx.textBaseline = 'middle';
     const labelW = combos.reduce((m, { icon, color }) => {
@@ -2253,56 +2281,59 @@ async function _drawLegendOnCanvas(ctx) {
     const tableW = iconColW + labelW;
     const tableH = titleH + rowH * combos.length;
 
+    // Anchor (top-left) in image px; clamp using the scaled footprint
     let lx, ly;
     if (state.legendLatLng) {
         lx = state.legendLatLng.lng;
         ly = state.imgHeight - state.legendLatLng.lat;
     } else { lx = state.imgWidth * 0.01; ly = state.imgHeight * 0.15; }
-    lx = Math.max(0, Math.min(state.imgWidth  - tableW,  lx));
-    ly = Math.max(0, Math.min(state.imgHeight - tableH,  ly));
+    lx = Math.max(0, Math.min(state.imgWidth  - tableW * sc,  lx));
+    ly = Math.max(0, Math.min(state.imgHeight - tableH * sc,  ly));
 
-    // Outer box
-    ctx.fillStyle = '#fff'; ctx.fillRect(lx, ly, tableW, tableH);
+    ctx.translate(lx, ly);
+    ctx.scale(sc, sc);
+
+    // Outer box (local coordinates)
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, tableW, tableH);
     ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.5;
-    ctx.strokeRect(lx, ly, tableW, tableH);
+    ctx.strokeRect(0, 0, tableW, tableH);
 
     // "Legend" title
     ctx.font = `bold ${Math.round(fs * 1.1)}px Arial, sans-serif`;
     ctx.fillStyle = '#000'; ctx.textAlign = 'center';
-    ctx.fillText('Legend', lx + tableW / 2, ly + titleH / 2);
+    ctx.fillText('Legend', tableW / 2, titleH / 2);
     ctx.textAlign = 'left';
     ctx.strokeStyle = '#334155'; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(lx, ly + titleH); ctx.lineTo(lx + tableW, ly + titleH); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, titleH); ctx.lineTo(tableW, titleH); ctx.stroke();
 
     // Icon + label rows
     for (let i = 0; i < combos.length; i++) {
         const { icon, color } = combos[i];
-        const ry    = ly + titleH + i * rowH;
+        const ry    = titleH + i * rowH;
         const key   = getLegendKey(icon, color);
         const label = (state.legendLabels[key]) || getDefaultLabel(icon);
 
-        // Light yellow fill for entire row
         ctx.fillStyle = '#fef08a';
-        ctx.fillRect(lx, ry, tableW, rowH);
+        ctx.fillRect(0, ry, tableW, rowH);
 
         if (i > 0) {
             ctx.strokeStyle = '#334155'; ctx.lineWidth = 0.5;
-            ctx.beginPath(); ctx.moveTo(lx, ry); ctx.lineTo(lx + tableW, ry); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(0, ry); ctx.lineTo(tableW, ry); ctx.stroke();
         }
         // Icon cell
-        const svgImg = await _loadSvg(iconGenerators[icon](getColor(color)));
-        ctx.drawImage(svgImg, lx + pad, ry + (rowH - iconSz) / 2, iconSz, iconSz);
+        const svgImg = await _loadSvg((iconGenerators[icon] || iconGenerators.well_quad)(getColor(color)));
+        ctx.drawImage(svgImg, pad, ry + (rowH - iconSz) / 2, iconSz, iconSz);
 
         // Label
         ctx.font = `${fs}px Arial, sans-serif`;
         ctx.fillStyle = '#000';
-        ctx.fillText(label, lx + iconColW + pad, ry + rowH / 2);
+        ctx.fillText(label, iconColW + pad, ry + rowH / 2);
     }
     // Vertical divider between icon and label cols
     ctx.strokeStyle = '#334155'; ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.moveTo(lx + iconColW, ly + titleH);
-    ctx.lineTo(lx + iconColW, ly + tableH);
+    ctx.moveTo(iconColW, titleH);
+    ctx.lineTo(iconColW, tableH);
     ctx.stroke();
 
     ctx.restore();
