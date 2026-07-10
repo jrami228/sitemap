@@ -1,4 +1,5 @@
 
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -19,7 +20,7 @@
             --danger: #ef4444;
             --sidebar-width: 350px;
             --zoom-scale: 1;
-            --label-fs: 23px;
+            --label-fs: 11px;
         }
         body, html { margin: 0; padding: 0; height: 100%; font-family: 'Inter', system-ui, sans-serif; background: #eceef1; overflow: hidden; }
 
@@ -318,6 +319,10 @@
                     Upload Map (PDF / Image)
                 </button>
                 <div id="img-status" style="font-size:0.7rem;color:#64748b;margin-top:6px;">No map loaded.</div>
+                <button class="btn btn-outline" id="rotate-btn" style="display:none;margin-top:6px;padding:8px;font-size:0.8rem;" onclick="rotateMap()">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                    Rotate 90° CW
+                </button>
             </div>
 
             <div class="step">
@@ -356,19 +361,19 @@
                 <div style="margin-top:15px;">
                     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
                         <label style="font-size:0.7rem;font-weight:700;color:#64748b;margin:0;">
-                            BASE SIZE: <span id="size-val">24</span>px
+                            BASE SIZE: <span id="size-val">15</span>px
                         </label>
                         <button class="btn btn-danger-outline" style="width:auto;padding:4px 8px;font-size:0.7rem;margin-top:0;" onclick="requestClear()">CLEAR ALL</button>
                     </div>
-                    <input type="range" id="p-size" min="4" max="100" value="24" style="width:100%;" oninput="updateSizeDisplay(this.value)">
+                    <input type="range" id="p-size" min="4" max="100" value="15" style="width:100%;" oninput="updateSizeDisplay(this.value)">
                 </div>
                 <div style="margin-top:12px;">
                     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
                         <label style="font-size:0.7rem;font-weight:700;color:#64748b;margin:0;">
-                            LABEL SIZE: <span id="font-size-val">23</span>px
+                            LABEL SIZE: <span id="font-size-val">11</span>px
                         </label>
                     </div>
-                    <input type="range" id="label-font-size" min="8" max="38" value="23" style="width:100%;" oninput="updateFontSize(this.value)">
+                    <input type="range" id="label-font-size" min="8" max="38" value="11" style="width:100%;" oninput="updateFontSize(this.value)">
                 </div>
             </div>
 
@@ -382,14 +387,23 @@
                 </label>
                 <div id="coc-panel" style="display:none;margin:0 0 10px;border:1px solid #cbd5e1;border-radius:8px;padding:8px 10px;background:#f8fafc;">
                     <div id="coc-list"></div>
+                    <div style="margin-top:8px;padding-top:8px;border-top:1px dashed #cbd5e1;">
+                        <div style="font-size:0.65rem;font-weight:700;color:#64748b;text-transform:uppercase;margin-bottom:6px;">Custom COCs</div>
+                        <div id="custom-coc-list"></div>
+                        <button class="btn btn-outline" style="margin-top:6px;padding:6px;font-size:0.75rem;" onclick="addCustomCoc()">+ Add COC Name</button>
+                    </div>
                 </div>
                 <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin-bottom:6px;">
                     <input type="checkbox" id="hide-cocs-toggle" style="width:auto;padding:0;margin:0;cursor:pointer;" onchange="toggleHideCocs(this.checked)">
                     <span style="font-size:0.75rem;font-weight:700;color:#334155;">Hide COCs on Map</span>
                 </label>
-                <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin-bottom:12px;">
+                <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin-bottom:6px;">
                     <input type="checkbox" id="tally-hide-toggle" style="width:auto;padding:0;margin:0;cursor:pointer;" onchange="toggleHideTally(this.checked)">
                     <span style="font-size:0.75rem;font-weight:700;color:#334155;">Hide COC Totals Table</span>
+                </label>
+                <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin-bottom:12px;">
+                    <input type="checkbox" id="hide-info-toggle" style="width:auto;padding:0;margin:0;cursor:pointer;" onchange="toggleHideInfo(this.checked)">
+                    <span style="font-size:0.75rem;font-weight:700;color:#334155;">Hide FDEP ID / Figure Box</span>
                 </label>
 
                 <!-- Buttons below the three checkboxes -->
@@ -478,6 +492,7 @@
     var state = {
         imageUri: null, imgWidth: 0, imgHeight: 0,
         origPdfWidth: 0, origPdfHeight: 0,
+        rotation: 0,
         points: [], comments: [], highlights: [], cocBoxes: [], fdepId: "",
         referenceZoom: 0, selectedIcon: 'well_quad',
         tallyLatLng:  null,
@@ -485,7 +500,9 @@
         infoLatLng:   null,
         showTally: true,
         hideCocs: false,
-        fontSize: 23,
+        hideInfo: false,
+        customCocs: [],
+        fontSize: 11,
         figureLabel: 'Figure 1',
         legendLabels: {}
     };
@@ -681,6 +698,76 @@ function loadMap() {
     state.referenceZoom = map.getZoom();
     updateZoomScale();
     renderAll();
+    const rb = document.getElementById('rotate-btn');
+    if (rb) rb.style.display = 'block';
+}
+
+// ═══════════════════════════════════════════════════════════════
+// ROTATE BASE MAP 90° CLOCKWISE
+// Re-rasterises the current base map a quarter turn and rotates every
+// annotation's coordinates to match, so markups stay pinned to features.
+// Works for PDF- and image-sourced maps, and after a session reload
+// (operates on the stored raster, not the original upload).
+// ═══════════════════════════════════════════════════════════════
+async function rotateMap() {
+    if (!state.imageUri) { alert('Please upload a base map first.'); return; }
+    showLoading('Rotating map…');
+    try {
+        const img  = await _loadImg(state.imageUri);
+        const oldW = state.imgWidth;
+        const oldH = state.imgHeight;
+
+        // ── Re-rasterise the base image a quarter-turn clockwise ──
+        const canvas  = document.createElement('canvas');
+        canvas.width  = oldH;   // new width  = old height
+        canvas.height = oldW;   // new height = old width
+        const ctx = canvas.getContext('2d');
+        ctx.translate(canvas.width, 0);   // 90° CW: shift then rotate
+        ctx.rotate(Math.PI / 2);
+        ctx.drawImage(img, 0, 0);
+        state.imageUri  = canvas.toDataURL('image/png');
+        state.imgWidth  = oldH;
+        state.imgHeight = oldW;
+
+        // Swap the underlying page dimensions so the PDF export re-orients too
+        const tmpPdf = state.origPdfWidth;
+        state.origPdfWidth  = state.origPdfHeight;
+        state.origPdfHeight = tmpPdf;
+
+        // ── Rotate all annotation coordinates 90° CW ──
+        // CRS.Simple: lng = x-from-left, lat = y-from-bottom.
+        // A 90° CW turn maps (lat,lng) → (oldW − lng, lat).
+        const rot = (lat, lng) => ({ lat: oldW - lng, lng: lat });
+
+        (state.points   || []).forEach(p => { const n = rot(p.lat, p.lng); p.lat = n.lat; p.lng = n.lng; });
+        (state.comments || []).forEach(c => { const n = rot(c.lat, c.lng); c.lat = n.lat; c.lng = n.lng; });
+        (state.cocBoxes || []).forEach(b => { const n = rot(b.lat, b.lng); b.lat = n.lat; b.lng = n.lng; });
+
+        // Highlights are stored as top-left corner + width/height; a quarter
+        // turn swaps their extents and relocates the anchoring corner.
+        (state.highlights || []).forEach(h => {
+            const nLat = oldW - h.lng;
+            const nLng = h.lat - h.height;
+            const nW   = h.height;
+            const nH   = h.width;
+            h.lat = nLat; h.lng = nLng; h.width = nW; h.height = nH;
+        });
+
+        // Draggable overlay boxes (tally / legend / info)
+        ['tallyLatLng', 'legendLatLng', 'infoLatLng'].forEach(k => {
+            if (state[k]) { const n = rot(state[k].lat, state[k].lng); state[k] = { lat: n.lat, lng: n.lng }; }
+        });
+
+        state.rotation = ((state.rotation || 0) + 90) % 360;
+
+        // Rebuild overlay + refit + redraw everything at the new orientation
+        loadMap();
+    } catch (err) {
+        console.error(err);
+        alert('Rotate error: ' + err.message);
+    } finally {
+        hideLoading();
+    }
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -1845,11 +1932,69 @@ function toggleCocPanel(show) {
 
 function getSelectedCocs() {
     if (!document.getElementById('coc-toggle').checked) return [];
-    return COC_LIST.filter(c => {
+    const builtin = COC_LIST.filter(c => {
         const el = document.getElementById(_cocId(c));
         return el && el.checked;
     });
+    const custom = (state.customCocs || [])
+        .filter(c => c.checked && (c.name || '').trim())
+        .map(c => c.name.trim());
+    // Dedupe (built-ins first, then customs) while preserving order
+    const seen = new Set();
+    return [...builtin, ...custom].filter(n => {
+        if (seen.has(n)) return false;
+        seen.add(n); return true;
+    });
 }
+
+// ─── Custom (user-typed) COCs ───────────────────────────────────
+// Combined, de-duplicated COC universe used to order the totals table:
+// built-in COCs first (in defined order), then any custom names.
+function _allCocOrder() {
+    const customs = (state.customCocs || [])
+        .map(c => (c.name || '').trim()).filter(Boolean);
+    const seen = new Set(); const out = [];
+    [...COC_LIST, ...customs].forEach(n => { if (!seen.has(n)) { seen.add(n); out.push(n); } });
+    return out;
+}
+
+function renderCustomCocs() {
+    const container = document.getElementById('custom-coc-list');
+    if (!container) return;
+    if (!Array.isArray(state.customCocs)) state.customCocs = [];
+    container.innerHTML = '';
+    state.customCocs.forEach((coc, idx) => {
+        const row = document.createElement('div');
+        row.style.cssText = 'display:flex;align-items:center;gap:8px;padding:3px 0;';
+        row.innerHTML =
+            `<input type="checkbox" ${coc.checked ? 'checked' : ''}
+                    style="width:auto;padding:0;margin:0;cursor:pointer;flex-shrink:0;"
+                    onchange="setCustomCocChecked(${idx}, this.checked)">
+             <input type="text" value="${escapeHtml(coc.name || '')}" placeholder="Type COC name…"
+                    style="flex:1;min-width:0;padding:5px 8px;font-size:0.8rem;font-weight:600;color:#334155;"
+                    oninput="setCustomCocName(${idx}, this.value)">
+             <button title="Remove COC" onclick="removeCustomCoc(${idx})"
+                     style="background:none;border:1px solid var(--danger);color:var(--danger);border-radius:4px;cursor:pointer;font-size:0.75rem;padding:4px 7px;flex-shrink:0;line-height:1;">✕</button>`;
+        container.appendChild(row);
+    });
+}
+
+function addCustomCoc() {
+    if (!Array.isArray(state.customCocs)) state.customCocs = [];
+    state.customCocs.push({ name: '', checked: false });
+    renderCustomCocs();
+    // Focus the newly added text input
+    setTimeout(() => {
+        const inputs = document.querySelectorAll('#custom-coc-list input[type="text"]');
+        const last = inputs[inputs.length - 1];
+        if (last) last.focus();
+    }, 0);
+}
+
+// Update state on input WITHOUT re-rendering (keeps focus / caret in the field)
+function setCustomCocName(idx, val)    { if (state.customCocs[idx]) state.customCocs[idx].name = val; }
+function setCustomCocChecked(idx, chk) { if (state.customCocs[idx]) state.customCocs[idx].checked = chk; }
+function removeCustomCoc(idx)          { state.customCocs.splice(idx, 1); renderCustomCocs(); }
 
 function initCocList() {
     const container = document.getElementById('coc-list');
@@ -1870,7 +2015,10 @@ function initCocList() {
 function getUsedCocs(pts) {
     const used = new Set();
     pts.forEach(p => (p.cocs || []).forEach(c => used.add(c)));
-    return COC_LIST.filter(c => used.has(c));   // preserve defined order
+    const order   = _allCocOrder();
+    const ordered = order.filter(c => used.has(c));            // built-ins then customs, in order
+    const extra   = [...used].filter(c => !order.includes(c)); // e.g. a custom name later removed
+    return [...ordered, ...extra];
 }
 
 /** Rows for the COC totals table: plotted points (by their ID) plus each
@@ -2049,10 +2197,15 @@ function toggleHideCocs(hide) {
     renderAll();   // re-renders all point callouts to show/hide COC rows
 }
 
+function toggleHideInfo(hide) {
+    state.hideInfo = hide;
+    renderInfoOverlay();   // adds or removes the FDEP ID / Figure box
+}
+
 // ─── Info overlay (FDEP + editable Figure label) ────────────────
 
 function renderInfoOverlay() {
-    if (!state.imageUri) {
+    if (!state.imageUri || state.hideInfo) {
         if (_infoMarker) { overlayLayer.removeLayer(_infoMarker); _infoMarker = null; }
         return;
     }
@@ -2128,6 +2281,7 @@ function renderInfoOverlay() {
 // ═══════════════════════════════════════════════════════════════
 
 function _drawInfoBoxOnCanvas(ctx) {
+    if (state.hideInfo) return;
     const sc = _pdfScale();
     const fontSize  = state.fontSize;
     const padX      = Math.round(fontSize * 0.55);
@@ -2343,6 +2497,10 @@ async function _drawLegendOnCanvas(ctx) {
 // ═══════════════════════════════════════════════════════════════
 updateIconPreviews();
 initCocList();
+// Custom COCs: ensure the array exists and always show at least one empty row to type in
+if (!Array.isArray(state.customCocs)) state.customCocs = [];
+if (state.customCocs.length === 0) state.customCocs.push({ name: '', checked: false });
+renderCustomCocs();
 
 // Keep FDEP display in sync as the user types; toggle red when empty
 document.getElementById('fdep-id').addEventListener('input', function() {
@@ -2370,6 +2528,7 @@ if (state.imageUri) {
     if (state.fdepId) document.getElementById('fdep-id').value = state.fdepId;
     document.getElementById('tally-hide-toggle').checked  = (state.showTally === false);
     document.getElementById('hide-cocs-toggle').checked   = (state.hideCocs === true);
+    document.getElementById('hide-info-toggle').checked   = (state.hideInfo === true);
     if (state.fontSize) {
         document.getElementById('label-font-size').value = state.fontSize;
         document.getElementById('font-size-val').textContent = state.fontSize;
