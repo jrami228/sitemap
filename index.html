@@ -65,6 +65,13 @@
         .btn-outline { background: white; border: 1px solid #cbd5e1; color: #334155; }
         .btn-danger-outline { background: white; border: 1px solid var(--danger); color: var(--danger); }
         .btn-pdf { background: var(--danger); color: white; }
+        /* +/- stepper buttons for icon & label size */
+        .size-step { width: 26px; height: 26px; padding: 0; border: 1px solid #cbd5e1;
+            background: #fff; border-radius: 6px; font-size: 1.05rem; font-weight: 800;
+            color: #334155; cursor: pointer; line-height: 1; display: flex;
+            align-items: center; justify-content: center; }
+        .size-step:hover  { background: #f1f5f9; }
+        .size-step:active { background: #e2e8f0; }
 
         .custom-select-container { position: relative; width: 100%; }
         .custom-select-trigger { display: flex; align-items: center; gap: 10px; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; background: white; cursor: pointer; font-size: 1rem; }
@@ -101,6 +108,7 @@
            the container's centered origin, so the leader line — which starts at the
            point origin (0,0) — appears disconnected from small markers. */
         .marker-svg-container svg { display: block; width: 100%; height: 100%; }
+        #icon-size-preview svg { display: block; width: 100%; height: 100%; }
         /* Callout leader line (absolutely positioned, rotated) */
         .callout-leader {
             position: absolute; left: 0; top: 0;
@@ -154,8 +162,9 @@
         }
         .comment-drag-handle {
             top: -16px; left: -16px; width: 32px; height: 32px;
-            background: var(--accent); border-radius: 50%;
-            color: #fff; border: 2px solid #fff; cursor: move; font-size: 14px;
+            background: #fff; border-radius: 50%;
+            color: #334155; border: 2px solid #64748b; cursor: move;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.3);
         }
         .comment-resize-handle {
             bottom: 0; right: 0; width: 28px; height: 28px;
@@ -168,6 +177,33 @@
             color: #fff; border: 2px solid #fff; font-size: 20px;
             cursor: pointer; line-height: 1;
         }
+        /* Floating per-note font-size control — only visible while the note is being edited */
+        .comment-fontsize-ctl {
+            display: none;
+            position: absolute; top: -46px; left: 50%; transform: translateX(-50%);
+            align-items: center; gap: 6px;
+            background: #fff; border: 1px solid #cbd5e1; border-radius: 8px;
+            padding: 4px 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.25); z-index: 300;
+            white-space: nowrap; pointer-events: auto;
+        }
+        .comment-box-wrapper:focus-within .comment-fontsize-ctl { display: flex; }
+        .comment-fontsize-ctl .cf-btn {
+            width: 24px; height: 24px; padding: 0; line-height: 1;
+            border: 1px solid #cbd5e1; background: #f8fafc; border-radius: 6px;
+            font-size: 15px; font-weight: 800; color: #334155; cursor: pointer;
+            display: flex; align-items: center; justify-content: center; flex: 0 0 auto;
+        }
+        .comment-fontsize-ctl .cf-btn:hover { background: #e2e8f0; }
+        .comment-fontsize-ctl .cf-slider { width: 96px; flex: 0 0 auto; cursor: pointer; accent-color: #2563eb; margin: 0; }
+        .comment-fontsize-ctl .cf-num {
+            width: 46px; flex: 0 0 auto; padding: 3px 4px; margin: 0; text-align: center;
+            font-size: 0.75rem; font-weight: 800; color: #334155;
+            border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box;
+            -moz-appearance: textfield;
+        }
+        .comment-fontsize-ctl .cf-num::-webkit-outer-spin-button,
+        .comment-fontsize-ctl .cf-num::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+        .comment-fontsize-ctl .cf-unit { font-size: 0.68rem; font-weight: 700; color: #94a3b8; flex: 0 0 auto; }
 
         /* ── Highlight Markup Styles ── */
         .highlight-wrapper {
@@ -363,23 +399,41 @@
                         <div id="icon-options" class="custom-select-options"></div>
                     </div>
                 </div>
+                <!-- Label Size — applies to ALL labels immediately (no warning) -->
                 <div style="margin-top:15px;">
-                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
-                        <label style="font-size:0.7rem;font-weight:700;color:#64748b;margin:0;">
-                            BASE SIZE: <span id="size-val">15</span>px
-                        </label>
-                        <button class="btn btn-danger-outline" style="width:auto;padding:4px 8px;font-size:0.7rem;margin-top:0;" onclick="requestClear()">CLEAR ALL</button>
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                        <label style="font-size:0.7rem;font-weight:700;color:#64748b;margin:0;">LABEL SIZE</label>
+                        <div style="display:flex;align-items:center;gap:6px;">
+                            <button type="button" class="size-step" onclick="stepFontSize(-1)" title="Smaller labels">&minus;</button>
+                            <span style="min-width:40px;text-align:center;font-size:0.8rem;font-weight:800;color:#334155;"><span id="font-size-val">11</span>px</span>
+                            <button type="button" class="size-step" onclick="stepFontSize(1)" title="Larger labels">+</button>
+                        </div>
                     </div>
-                    <input type="range" id="p-size" min="4" max="100" value="15" style="width:100%;" oninput="updateSizeDisplay(this.value)">
                 </div>
+                <!-- Icon Size — sets NEW points; use the button to apply to existing -->
                 <div style="margin-top:12px;">
-                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
-                        <label style="font-size:0.7rem;font-weight:700;color:#64748b;margin:0;">
-                            LABEL SIZE: <span id="font-size-val">11</span>px
-                        </label>
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                        <label style="font-size:0.7rem;font-weight:700;color:#64748b;margin:0;">ICON SIZE</label>
+                        <div style="display:flex;align-items:center;gap:6px;">
+                            <button type="button" class="size-step" onclick="stepIconSize(-1)" title="Smaller icons">&minus;</button>
+                            <span style="min-width:40px;text-align:center;font-size:0.8rem;font-weight:800;color:#334155;"><span id="size-val">15</span>px</span>
+                            <button type="button" class="size-step" onclick="stepIconSize(1)" title="Larger icons">+</button>
+                        </div>
                     </div>
-                    <input type="range" id="label-font-size" min="8" max="38" value="11" style="width:100%;" oninput="updateFontSize(this.value)">
+                    <div style="margin-top:8px;display:flex;align-items:center;gap:8px;">
+                        <span style="font-size:0.62rem;font-weight:700;color:#94a3b8;text-transform:uppercase;flex:0 0 auto;">Preview</span>
+                        <div style="flex:1;height:88px;border:1px dashed #cbd5e1;border-radius:8px;background:#f8fafc;display:flex;align-items:center;justify-content:center;overflow:hidden;" title="Shows the marker icon at the exact size it will appear on the map">
+                            <div id="icon-size-preview"></div>
+                        </div>
+                    </div>
+                    <button type="button" class="btn btn-outline" style="width:auto;padding:4px 10px;font-size:0.68rem;margin-top:8px;" onclick="applyIconSizeToAll()" title="Resize every existing point to the current icon size">Apply to all icons</button>
                 </div>
+                <!-- Clear all annotations -->
+                <div style="margin-top:12px;">
+                    <button class="btn btn-danger-outline" style="width:auto;padding:4px 8px;font-size:0.7rem;margin-top:0;" onclick="requestClear()">CLEAR ALL</button>
+                </div>
+                <input type="hidden" id="p-size" value="15">
+                <input type="hidden" id="label-font-size" value="11">
             </div>
 
             <div class="step">
@@ -406,9 +460,13 @@
                     <input type="checkbox" id="tally-hide-toggle" style="width:auto;padding:0;margin:0;cursor:pointer;" onchange="toggleHideTally(this.checked)">
                     <span style="font-size:0.75rem;font-weight:700;color:#334155;">Hide COC Totals Table</span>
                 </label>
-                <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin-bottom:12px;">
+                <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin-bottom:6px;">
                     <input type="checkbox" id="hide-info-toggle" style="width:auto;padding:0;margin:0;cursor:pointer;" onchange="toggleHideInfo(this.checked)">
                     <span style="font-size:0.75rem;font-weight:700;color:#334155;">Hide FDEP ID / Figure Box</span>
+                </label>
+                <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin-bottom:12px;">
+                    <input type="checkbox" id="hide-legend-toggle" style="width:auto;padding:0;margin:0;cursor:pointer;" onchange="toggleHideLegend(this.checked)">
+                    <span style="font-size:0.75rem;font-weight:700;color:#334155;">Hide Legend</span>
                 </label>
 
                 <!-- Buttons below the three checkboxes -->
@@ -506,6 +564,7 @@
         showTally: true,
         hideCocs: false,
         hideInfo: false,
+        hideLegend: false,
         customCocs: [],
         fontSize: 11,
         figureLabel: 'Figure 1',
@@ -607,8 +666,8 @@ map.on('click', function(e) {
         return;
     }
 
+    // Point ID is optional — a blank ID simply drops an unlabeled marker.
     const id = document.getElementById('p-id').value.trim();
-    if (!id) { alert('Please enter a Point ID before clicking.'); return; }
 
     state.points.push({
         id,
@@ -642,8 +701,16 @@ async function handleFileUpload(event) {
             const viewport1 = page.getViewport({ scale: 1 });
             state.origPdfWidth  = viewport1.width;
             state.origPdfHeight = viewport1.height;
-            // Render at 2.5× for a high-res working canvas
-            const viewport = page.getViewport({ scale: 2.5 });
+            // Render at high resolution for a crisp working canvas — never downscale
+            // the source. Target 3.5× (~252 dpi); clamp only so very large sheets stay
+            // within a safe pixel budget and don't exhaust browser memory.
+            const MAXPIX = 32e6;
+            let rScale = 3.5;
+            if (viewport1.width * viewport1.height * rScale * rScale > MAXPIX) {
+                rScale = Math.sqrt(MAXPIX / (viewport1.width * viewport1.height));
+            }
+            rScale = Math.max(2, rScale);
+            const viewport = page.getViewport({ scale: rScale });
             const canvas = document.createElement('canvas');
             canvas.width  = viewport.width;
             canvas.height = viewport.height;
@@ -803,17 +870,22 @@ function buildMarkerHtml(pt) {
     const angle = Math.atan2(dy, dx) * 180 / Math.PI;
     const flip  = dx < 0;
 
-    // Build rows: Point ID first, then each selected COC
-    const rows = [pt.id, ...(state.hideCocs ? [] : (pt.cocs || []))];
+    // Build rows: Point ID first (omitted when blank), then each selected COC
+    const rows = [pt.id, ...(state.hideCocs ? [] : (pt.cocs || []))].filter(r => r != null && r !== '');
     const rowsHtml = rows.map(r => `<div class="callout-row">${escapeHtml(r)}</div>`).join('');
 
-    return `<div class="custom-marker-wrapper">
-        <div class="marker-svg-container" style="width:${s}px;height:${s}px;">${svg}</div>
-        <div class="callout-leader" style="width:${len}px;transform:rotate(${angle}deg);"></div>
+    // With no label rows (unlabeled point) draw just the icon — no leader/box.
+    const leaderHtml = rows.length
+        ? `<div class="callout-leader" style="width:${len}px;transform:rotate(${angle}deg);"></div>
         <div class="callout-label-stack" data-callout
              style="left:${dx}px;top:${dy}px;transform:translate(${flip ? '-100%' : '0'},-50%);">
             ${rowsHtml}
-        </div>
+        </div>`
+        : '';
+
+    return `<div class="custom-marker-wrapper">
+        <div class="marker-svg-container" style="width:${s}px;height:${s}px;">${svg}</div>
+        ${leaderHtml}
     </div>`;
 }
 
@@ -841,6 +913,9 @@ function renderMarker(pt, idx) {
         // Callout label drag (repositions label only)
         const calloutEl = el.querySelector('[data-callout]');
         if (calloutEl) attachCalloutDrag(calloutEl, pt);
+        // Extend the leader to the box center now that the label is laid out
+        const wrap = el.querySelector('.custom-marker-wrapper');
+        if (wrap) { wrap._pt = pt; positionLeader(wrap, pt); }
     }, 0);
 }
 
@@ -936,19 +1011,42 @@ function attachCalloutDrag(calloutEl, pt) {
     calloutEl.addEventListener('touchstart', startDrag, { passive: false });
 }
 
+/** Aim the leader at the CENTER of the label box (not its near edge).
+ *  The box paints on top (opaque), so it covers the inner half of the line and
+ *  the line emerges flush from the border with no gap. The box near-edge sits at
+ *  (dx,dy); its center is half the box width further along X (side depends on dx).
+ *  Requires the stack to be laid out so offsetWidth is available. */
+function positionLeader(wrapper, pt) {
+    const leader = wrapper.querySelector('.callout-leader');
+    const stack  = wrapper.querySelector('[data-callout]');
+    if (!leader || !stack) return;
+    const { dx, dy } = pt.callout;
+    const halfW = stack.offsetWidth / 2;
+    const ex    = dx + (dx < 0 ? -halfW : halfW);   // box-center X
+    const len   = Math.hypot(ex, dy);
+    const angle = Math.atan2(dy, ex) * 180 / Math.PI;
+    leader.style.width = len + 'px';
+    leader.style.transform = `rotate(${angle}deg)`;
+}
+
+/** Reposition every marker's leader (e.g. after a live font-size change that
+ *  resizes label boxes without a full re-render). */
+function repositionAllLeaders() {
+    document.querySelectorAll('.custom-marker-wrapper').forEach(w => {
+        if (w._pt) positionLeader(w, w._pt);
+    });
+}
+
 /** Live-update callout DOM without a full re-render */
 function liveUpdateCallout(wrapper, pt) {
     const { dx, dy } = pt.callout;
-    const len   = Math.sqrt(dx * dx + dy * dy);
-    const angle = Math.atan2(dy, dx) * 180 / Math.PI;
-    const leader = wrapper.querySelector('.callout-leader');
     const stack  = wrapper.querySelector('[data-callout]');
-    if (leader) { leader.style.width = len + 'px'; leader.style.transform = `rotate(${angle}deg)`; }
     if (stack)  {
         stack.style.left      = dx + 'px';
         stack.style.top       = dy + 'px';
         stack.style.transform = `translate(${dx < 0 ? '-100%' : '0'}, -50%)`;
     }
+    positionLeader(wrapper, pt);
 }
 
 // ─── Comment (Note) Boxes ───────────────────────────────────────
@@ -960,18 +1058,94 @@ function addCommentBox() {
     state.comments.push({
         _cid: _cidCounter++,
         lat: center.lat, lng: center.lng,
-        text: 'Note', width: 200, height: 120
+        text: 'Note', width: 200, height: 120, fontSize: 14
     });
     renderAll();
 }
 
 function buildCommentHtml(c) {
-    return `<div class="comment-box-wrapper" style="width:${c.width}px;height:${c.height}px;">
-        <div class="comment-control comment-drag-handle" title="Drag to reposition">⠿</div>
-        <textarea class="comment-box-content">${escapeHtml(c.text)}</textarea>
+    const fs   = c.fontSize || 14;
+    const W    = NOTE_FONT_W;
+    const sMin = Math.max(1, fs - W), sMax = fs + W;
+    return `<div class="comment-box-wrapper" data-cid="${c._cid}" style="width:${c.width}px;height:${c.height}px;">
+        <div class="comment-fontsize-ctl">
+            <button type="button" class="cf-btn" onmousedown="event.preventDefault()" onclick="noteFontStep(${c._cid},-1)" title="Smaller text">&minus;</button>
+            <input type="range" class="cf-slider" min="${sMin}" max="${sMax}" value="${fs}" data-base="${fs}"
+                   oninput="noteFontSlider(${c._cid}, this.value)" onmousedown="event.stopPropagation()" title="Drag to resize text">
+            <button type="button" class="cf-btn" onmousedown="event.preventDefault()" onclick="noteFontStep(${c._cid},1)" title="Larger text">+</button>
+            <input type="number" class="cf-num" min="1" step="1" value="${fs}"
+                   onmousedown="event.stopPropagation()" onclick="event.stopPropagation()"
+                   oninput="noteFontType(${c._cid}, this.value)" title="Type an exact size">
+            <span class="cf-unit">px</span>
+        </div>
+        <div class="comment-control comment-drag-handle" title="Drag to reposition"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="5 9 2 12 5 15"/><polyline points="9 5 12 2 15 5"/><polyline points="15 19 12 22 9 19"/><polyline points="19 9 22 12 19 15"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="12" y1="2" x2="12" y2="22"/></svg></div>
+        <textarea class="comment-box-content" style="font-size:${fs}px;">${escapeHtml(c.text)}</textarea>
         <div class="comment-control comment-resize-handle" title="Drag to resize"></div>
         <div class="comment-control comment-delete" title="Delete note">×</div>
     </div>`;
+}
+
+// Half-width of the slider window around the current size. The slider gives fine
+// control within [size−W, size+W]; the ± buttons re-centre the window (see below)
+// so text can be grown/shrunk with no upper or lower limit beyond 1px.
+const NOTE_FONT_W = 24;
+
+function _noteEls(cid) {
+    const wrap = document.querySelector('.comment-box-wrapper[data-cid="' + cid + '"]');
+    if (!wrap) return null;
+    return {
+        ta:     wrap.querySelector('.comment-box-content'),
+        slider: wrap.querySelector('.cf-slider'),
+        num:    wrap.querySelector('.cf-num')
+    };
+}
+
+/** Apply a size to one note box. When recenter is true the slider window is
+ *  re-centred on the new size (handle returns to the middle), which is what lets
+ *  the size keep moving past the slider's ends. */
+function _noteFontSet(cid, size, recenter) {
+    const c = state.comments.find(x => x._cid === cid);
+    if (!c) return;
+    size = Math.max(1, Math.round(size));
+    c.fontSize = size;
+    const e = _noteEls(cid);
+    if (!e) return;
+    if (e.ta)  e.ta.style.fontSize = size + 'px';
+    if (e.num && document.activeElement !== e.num) e.num.value = size;
+    if (e.slider) {
+        let base = recenter ? size : parseInt(e.slider.dataset.base || size, 10);
+        const min = Math.max(1, base - NOTE_FONT_W), max = base + NOTE_FONT_W;
+        e.slider.dataset.base = base;
+        e.slider.min = min; e.slider.max = max;
+        e.slider.value = Math.min(max, Math.max(min, size));
+    }
+}
+
+// Slider drag — set size directly within the current window (no re-centre yet).
+function noteFontSlider(cid, val) { _noteFontSet(cid, parseInt(val, 10), false); }
+
+// Typed value — set any size (no upper limit; 1px floor) and re-centre the window.
+function noteFontType(cid, val) {
+    const n = parseInt(val, 10);
+    if (isNaN(n) || n < 1) return;
+    _noteFontSet(cid, n, true);
+}
+
+/** ± buttons. If the slider is already pinned to the end being pushed, the click
+ *  just re-centres the slider (size unchanged) so it can travel further; otherwise
+ *  it nudges the size by 1. No upper limit; 1px floor. */
+function noteFontStep(cid, delta) {
+    const c = state.comments.find(x => x._cid === cid);
+    if (!c) return;
+    const e = _noteEls(cid);
+    const base  = e && e.slider ? parseInt(e.slider.dataset.base || c.fontSize, 10) : c.fontSize;
+    const atMax = c.fontSize >= base + NOTE_FONT_W;
+    const atMin = c.fontSize <= Math.max(1, base - NOTE_FONT_W);
+    if ((delta > 0 && atMax) || (delta < 0 && atMin)) {
+        _noteFontSet(cid, c.fontSize, true);   // recenter slider, keep size
+        return;
+    }
+    _noteFontSet(cid, c.fontSize + delta, false);
 }
 
 function renderComment(comment) {
@@ -1277,8 +1451,16 @@ function deleteHighlight(hid) {
 }
 
 function renderHighlight(h) {
+    // h.width/h.height are stored in image-pixel (CRS) units. The wrapper is scaled
+    // by --zoom-scale = 2^(zoom − referenceZoom), so to render at the true map scale
+    // (2^zoom px per image px) the base CSS size must be image-px × 2^referenceZoom.
+    // (When referenceZoom is 0 this is a no-op; after a rotate it is what keeps the
+    //  drawn rectangle from resizing itself on release.)
+    const refScale = Math.pow(2, state.referenceZoom || 0);
+    const w = h.width  * refScale;
+    const ht = h.height * refScale;
     const html = `<div class="highlight-wrapper${_eraserMode ? ' erase-mode' : ''}"
-                       style="width:${h.width}px;height:${h.height}px;">
+                       style="width:${w}px;height:${ht}px;">
                        <div class="highlight-fill" style="background:${h.color};opacity:${h.opacity};"></div>
                   </div>`;
     const icon = L.divIcon({ html, iconSize: [0, 0], iconAnchor: [0, 0], className: '' });
@@ -1564,6 +1746,7 @@ function updateIconTrigger() {
     const color = getColor(document.getElementById('p-color').value);
     document.getElementById('current-icon-svg').innerHTML = iconGenerators[state.selectedIcon](color);
     document.getElementById('current-icon-text').innerText = iconNames[state.selectedIcon];
+    updateIconSizePreview();
 }
 function updateIconPreviews() {
     const color = getColor(document.getElementById('p-color').value);
@@ -1600,11 +1783,57 @@ function confirmClear() { state.points = []; state.comments = []; state.highligh
 // ═══════════════════════════════════════════════════════════════
 // UTILITIES
 // ═══════════════════════════════════════════════════════════════
-function updateSizeDisplay(val) { document.getElementById('size-val').textContent = val; }
+function updateSizeDisplay(val) { document.getElementById('size-val').textContent = val; updateIconSizePreview(); }
+
+/** Live preview of the marker icon rendered at the exact pixel size it will
+ *  appear on the map (the current ICON SIZE value at reference/fit zoom). */
+function updateIconSizePreview() {
+    const box = document.getElementById('icon-size-preview');
+    if (!box) return;
+    const size  = parseInt(document.getElementById('p-size').value, 10) || 15;
+    const color = getColor((document.getElementById('p-color') || {}).value || 'red');
+    box.style.width  = size + 'px';
+    box.style.height = size + 'px';
+    box.innerHTML    = iconGenerators[state.selectedIcon || 'well_quad'](color);
+}
+
+/** Icon size +/- — sets the size used for NEW points only. Existing points are
+ *  left untouched until "Apply to all icons" is used. No lower limit beyond 1px
+ *  so icons can be made as small as desired. */
+function stepIconSize(delta) {
+    const inp = document.getElementById('p-size');
+    let v = parseInt(inp.value, 10) + delta;
+    if (isNaN(v)) v = 15;
+    v = Math.max(1, Math.min(100, v));   // floor of 1px; keeps the icon renderable
+    inp.value = v;
+    updateSizeDisplay(v);
+}
+
+/** Apply the current icon size to every existing point (with a warning). */
+function applyIconSizeToAll() {
+    const v = parseInt(document.getElementById('p-size').value, 10) || 15;
+    const n = (state.points || []).length;
+    if (!n) { alert('There are no points to resize.'); return; }
+    if (!confirm(`Resize all ${n} existing point${n === 1 ? '' : 's'} to ${v}px?\n\n` +
+                 `This overrides each point's individual icon size and cannot be undone.`)) return;
+    state.points.forEach(p => p.size = v);
+    renderAll();
+}
+
+/** Label size +/- — applies to ALL labels immediately (no warning). */
+function stepFontSize(delta) {
+    const inp = document.getElementById('label-font-size');
+    let v = parseInt(inp.value, 10) + delta;
+    if (isNaN(v)) v = 11;
+    v = Math.max(1, v);   // no lower or upper limit — 1px floor only (kept renderable)
+    inp.value = v;
+    updateFontSize(v);
+}
 
 function autoIncrementId() {
     const el  = document.getElementById('p-id');
     const val = el.value;
+    if (!val.trim()) return;   // blank ID stays blank — unlabeled points don't auto-number
     // Only increment the last number that appears BEFORE any opening parenthesis.
     // Everything inside parentheses (e.g., sample depths) is preserved unchanged.
     const parenIdx = val.indexOf('(');
@@ -1625,6 +1854,8 @@ function updateFontSize(val) {
     state.fontSize = val;
     document.getElementById('font-size-val').textContent = val;
     document.documentElement.style.setProperty('--label-fs', val + 'px');
+    // Boxes resize with the font, so re-aim each leader at the new box center
+    requestAnimationFrame(repositionAllLeaders);
     // Overlay markers use var(--label-fs) inline — CSS var update is instant.
     // Info marker uses font-size:var(--label-fs) so no rebuild needed.
     // Point callouts use .callout-row CSS class → instant.
@@ -1691,14 +1922,18 @@ function _pdfScale() {
  * rows      — array of strings; first is Point ID, rest are COCs
  * alignRight — true → stack extends LEFT from (x, y)
  */
-function _drawLabel(ctx, rows, x, y, alignRight) {
+function _drawLabel(ctx, rows, x, y, alignRight, part = 'both') {
     if (!Array.isArray(rows)) rows = [rows];
     const sc = _pdfScale();
     ctx.save();
     const fs   = state.fontSize;
-    const padX = Math.round(fs * 0.55);
-    const rowH = Math.round(fs * 1.64);
-    ctx.font = `bold ${fs}px Arial, sans-serif`;
+    // Match the on-screen .callout-row box exactly: its padding (6px) and border (1px)
+    // are CONSTANT px, not font-proportional, and its line-height is ~1.2 — so the box
+    // is (text + 14) wide and (fs*1.2 + 6) tall. The old fs*0.55 / fs*1.64 approximations
+    // drifted larger as the label size grew, making exported boxes oversized vs the app.
+    const padX = 7;                         // padding-left(6) + border(1)
+    const rowH = Math.round(fs * 1.2) + 6;  // line-height + padding(4) + border(2)
+    ctx.font = `800 ${fs}px 'Inter', system-ui, sans-serif`;
     ctx.textBaseline = 'middle';
     // Widest entry sets the box width (measured in local CSS px)
     const bw = rows.reduce((m, r) => Math.max(m, ctx.measureText(r).width), 0) + padX * 2;
@@ -1710,10 +1945,14 @@ function _drawLabel(ctx, rows, x, y, alignRight) {
     const bx = alignRight ? -bw : 0;
     const by = -totalH / 2;
 
-    // White halo behind the whole stack
-    ctx.shadowColor = 'white'; ctx.shadowBlur = 5;
-    ctx.fillStyle = 'white'; ctx.fillRect(bx - 2, by - 2, bw + 4, totalH + 4);
-    ctx.shadowBlur = 0;
+    // 'halo' draws only the white glow (behind the leader line); 'box' draws the
+    // opaque rows on top of the line; 'both' keeps the original single-pass behavior.
+    if (part === 'halo' || part === 'both') {
+        ctx.shadowColor = 'white'; ctx.shadowBlur = 5;
+        ctx.fillStyle = 'white'; ctx.fillRect(bx - 2, by - 2, bw + 4, totalH + 4);
+        ctx.shadowBlur = 0;
+    }
+    if (part === 'halo') { ctx.restore(); return bw; }
 
     rows.forEach((row, i) => {
         const ry = by + i * rowH;
@@ -1732,6 +1971,7 @@ function _drawLabel(ctx, rows, x, y, alignRight) {
         ctx.fillStyle = '#000'; ctx.fillText(row, bx + padX, ry + rowH / 2);
     });
     ctx.restore();
+    return bw;
 }
 
 /** Draw a note/comment box onto the canvas */
@@ -1742,21 +1982,49 @@ function _drawCommentBox(ctx, c, cx, cy) {
     ctx.scale(sc, sc);
     ctx.fillStyle = 'white'; ctx.fillRect(0, 0, c.width, c.height);
     ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.strokeRect(0, 0, c.width, c.height);
+
+    // Text — wrap to the box width exactly like the on-screen <textarea>, rather than
+    // horizontally condensing long lines (which made exported notes look squished).
+    const fs = c.fontSize || 14;
+    const padX = 10, padTop = 12, lineH = fs * 1.4, maxW = c.width - padX * 2;  // 1.4 line-height, matching the on-screen textarea
     ctx.fillStyle = '#111';
-    ctx.font = 'bold 14px Arial, sans-serif';
+    ctx.font = `600 ${fs}px 'Inter', system-ui, sans-serif`;
     ctx.textBaseline = 'top';
-    c.text.split('\n').forEach((line, i) => {
-        ctx.fillText(line, 10, 10 + i * 19, c.width - 20);
+    ctx.beginPath(); ctx.rect(0, 0, c.width, c.height); ctx.clip();   // keep text inside the box
+
+    const fits = t => ctx.measureText(t).width <= maxW;
+    const wrapped = [];
+    (c.text || '').split('\n').forEach(para => {
+        if (para === '') { wrapped.push(''); return; }
+        let line = '';
+        para.split(/(\s+)/).forEach(tok => {
+            if (fits(line + tok) || line === '') { line += tok; return; }
+            wrapped.push(line.replace(/\s+$/, ''));
+            line = tok.replace(/^\s+/, '');
+        });
+        wrapped.push(line.replace(/\s+$/, ''));
     });
+    // Hard-break any single word still wider than the box
+    const lines = [];
+    wrapped.forEach(ln => {
+        while (!fits(ln) && ln.length > 1) {
+            let i = 1; while (i < ln.length && fits(ln.slice(0, i + 1))) i++;
+            lines.push(ln.slice(0, i)); ln = ln.slice(i);
+        }
+        lines.push(ln);
+    });
+    lines.forEach((line, i) => ctx.fillText(line, padX, padTop + i * lineH));   // no maxWidth → no condensing
     ctx.restore();
 }
 
 /** Draw a highlight markup rectangle onto the canvas (top-left anchored) */
 function _drawHighlightCanvas(ctx, h) {
-    const sc = _pdfScale();
+    // h.width/h.height are already image-pixel units, and the canvas IS the image,
+    // so the rectangle is drawn at its stored size with no _pdfScale() applied
+    // (position is in image px too). This keeps highlights identical to the app at
+    // any orientation / referenceZoom.
     ctx.save();
     ctx.translate(h.lng, state.imgHeight - h.lat);
-    ctx.scale(sc, sc);
     ctx.globalAlpha = h.opacity;
     ctx.fillStyle   = h.color;
     ctx.fillRect(0, 0, h.width, h.height);
@@ -1770,9 +2038,11 @@ function _drawCocBoxCanvas(ctx, b) {
     const sc = _pdfScale();
     ctx.save();
     const fs   = state.fontSize;
-    const padX = Math.round(fs * 0.55);
-    const rowH = Math.round(fs * 1.64);
-    ctx.font = `bold ${fs}px Arial, sans-serif`;
+    // Same constant box model as _drawLabel so a standalone COC box exports at the
+    // identical size it shows on screen (padding/border are constant px, not fs-scaled).
+    const padX = 7;                         // padding-left(6) + border(1)
+    const rowH = Math.round(fs * 1.2) + 6;  // line-height + padding(4) + border(2)
+    ctx.font = `800 ${fs}px 'Inter', system-ui, sans-serif`;
     ctx.textBaseline = 'middle';
     const bw = rows.reduce((m, r) => Math.max(m, ctx.measureText(r).width), 0) + padX * 2;
 
@@ -1842,22 +2112,34 @@ async function generatePDF() {
 
             // Callout offset is a CSS-px value on screen → convert to image px
             const { dx, dy } = pt.callout;
-            const ex = px + dx * sc, ey = py + dy * sc;
+            const ex = px + dx * sc, ey = py + dy * sc;   // box near-edge anchor
+            const rows = [pt.id, ...(state.hideCocs ? [] : (pt.cocs || []))].filter(r => r != null && r !== '');
+            const svgStr = (iconGenerators[pt.icon] || iconGenerators.well_quad)(getColor(pt.color));
+            const svgImg = await _loadSvg(svgStr);
 
-            // Leader line drawn FIRST so the icon paints over it
+            if (!rows.length) {
+                // Unlabeled point — just the marker icon, no leader/box.
+                ctx.drawImage(svgImg, px - s / 2, py - s / 2, s, s);
+                continue;
+            }
+
+            // 1) White halo FIRST, so the leader line paints over it (kills the gap)
+            const bw = _drawLabel(ctx, rows, ex, ey, dx < 0, 'halo');
+
+            // 2) Leader terminates at the CENTER of the box; the opaque box (drawn
+            //    last) covers the inner half, so the line emerges flush from the border
+            const cxEnd = ex + (dx < 0 ? -1 : 1) * (bw / 2) * sc;
             ctx.save();
             ctx.shadowColor = 'white'; ctx.shadowBlur = 3 * sc;
             ctx.strokeStyle = '#000'; ctx.lineWidth = 2 * sc;
-            ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(ex, ey); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(cxEnd, ey); ctx.stroke();
             ctx.restore();
 
-            // SVG marker icon drawn AFTER the line so it sits on top
-            const svgStr = (iconGenerators[pt.icon] || iconGenerators.well_quad)(getColor(pt.color));
-            const svgImg = await _loadSvg(svgStr);
+            // 3) SVG marker icon over the line near the point
             ctx.drawImage(svgImg, px - s / 2, py - s / 2, s, s);
 
-            // Label stack (Point ID + COCs, respecting hideCocs toggle)
-            _drawLabel(ctx, [pt.id, ...(state.hideCocs ? [] : (pt.cocs || []))], ex, ey, dx < 0);
+            // 4) Opaque label box (fill + borders + text) on top of the line
+            _drawLabel(ctx, rows, ex, ey, dx < 0, 'box');
         }
 
         // ── Draw legend and tally table ──
@@ -2127,7 +2409,7 @@ function renderTallyTable() {
 
 function renderLegend() {
     const combos = getUsedIconCombos(state.points);
-    if (!combos.length) {
+    if (state.hideLegend || !combos.length) {
         if (_legendMarker) { overlayLayer.removeLayer(_legendMarker); _legendMarker = null; }
         return;
     }
@@ -2205,6 +2487,11 @@ function toggleHideCocs(hide) {
 function toggleHideInfo(hide) {
     state.hideInfo = hide;
     renderInfoOverlay();   // adds or removes the FDEP ID / Figure box
+}
+
+function toggleHideLegend(hide) {
+    state.hideLegend = hide;
+    renderLegend();        // adds or removes the legend overlay
 }
 
 // ─── Info overlay (FDEP + editable Figure label) ────────────────
@@ -2417,6 +2704,7 @@ function _drawTallyOnCanvas(ctx) {
 }
 
 async function _drawLegendOnCanvas(ctx) {
+    if (state.hideLegend) return;
     const combos = getUsedIconCombos(state.points);
     if (!combos.length) return;
 
@@ -2527,6 +2815,8 @@ if (state.imageUri) {
     // Backfill arrays for sessions saved before these features existed
     if (!Array.isArray(state.highlights)) state.highlights = [];
     if (!Array.isArray(state.cocBoxes))   state.cocBoxes   = [];
+    (state.comments || []).forEach(c => { if (c.fontSize == null) c.fontSize = 14; });
+    if (state.hideLegend == null) state.hideLegend = false;
     _cidCounter = state.comments.reduce((m, c) => Math.max(m, (c._cid || 0) + 1), 1);
     _hidCounter = state.highlights.reduce((m, h) => Math.max(m, (h._hid || 0) + 1), 1);
     _bidCounter = state.cocBoxes.reduce((m, b) => Math.max(m, (b._bid || 0) + 1), 1);
@@ -2534,6 +2824,7 @@ if (state.imageUri) {
     document.getElementById('tally-hide-toggle').checked  = (state.showTally === false);
     document.getElementById('hide-cocs-toggle').checked   = (state.hideCocs === true);
     document.getElementById('hide-info-toggle').checked   = (state.hideInfo === true);
+    document.getElementById('hide-legend-toggle').checked = (state.hideLegend === true);
     if (state.fontSize) {
         document.getElementById('label-font-size').value = state.fontSize;
         document.getElementById('font-size-val').textContent = state.fontSize;
