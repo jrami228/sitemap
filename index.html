@@ -1,5 +1,4 @@
 
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -65,13 +64,23 @@
         .btn-outline { background: white; border: 1px solid #cbd5e1; color: #334155; }
         .btn-danger-outline { background: white; border: 1px solid var(--danger); color: var(--danger); }
         .btn-pdf { background: var(--danger); color: white; }
+        
         /* +/- stepper buttons for icon & label size */
         .size-step { width: 26px; height: 26px; padding: 0; border: 1px solid #cbd5e1;
             background: #fff; border-radius: 6px; font-size: 1.05rem; font-weight: 800;
             color: #334155; cursor: pointer; line-height: 1; display: flex;
-            align-items: center; justify-content: center; }
+            align-items: center; justify-content: center; flex-shrink: 0; }
         .size-step:hover  { background: #f1f5f9; }
         .size-step:active { background: #e2e8f0; }
+
+        /* Number inputs for sizes */
+        .size-input {
+            width: 42px; height: 26px; text-align: center; font-size: 0.8rem; font-weight: 800; color: #334155;
+            border: 1px solid #cbd5e1; border-radius: 4px; box-sizing: border-box;
+            -moz-appearance: textfield; padding: 0; margin: 0;
+        }
+        .size-input::-webkit-outer-spin-button,
+        .size-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 
         .custom-select-container { position: relative; width: 100%; }
         .custom-select-trigger { display: flex; align-items: center; gap: 10px; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; background: white; cursor: pointer; font-size: 1rem; }
@@ -103,13 +112,9 @@
             transform: translate(-50%, -50%);
             z-index: 5; pointer-events: none;
         }
-        /* The icon SVG (viewBox 0 0 100 100, no intrinsic width/height) must fill
-           and center in its container. Without this the symbol renders offset from
-           the container's centered origin, so the leader line — which starts at the
-           point origin (0,0) — appears disconnected from small markers. */
         .marker-svg-container svg { display: block; width: 100%; height: 100%; }
-        #icon-size-preview svg { display: block; width: 100%; height: 100%; }
-        /* Callout leader line (absolutely positioned, rotated) */
+        
+        /* Callout leader line */
         .callout-leader {
             position: absolute; left: 0; top: 0;
             height: 2px; background: #000;
@@ -117,15 +122,13 @@
             transform-origin: 0 50%;
             pointer-events: none;
         }
-        /* Callout label */
-        /* Callout label stack — the draggable container */
+        /* Callout label stack */
         .callout-label-stack {
             position: absolute;
             display: flex; flex-direction: column; align-items: stretch;
             cursor: move; pointer-events: auto; user-select: none;
             box-shadow: 1px 1px 3px rgba(0,0,0,0.3);
         }
-        /* Individual row inside the stack */
         .callout-row {
             background: white; border: 1px solid #000;
             padding: 2px 6px;
@@ -156,6 +159,7 @@
             padding: 12px 10px 10px; box-sizing: border-box; line-height: 1.4;
             overflow-y: auto; resize: none; font-family: inherit;
         }
+        
         .comment-control {
             position: absolute; z-index: 110;
             display: flex; align-items: center; justify-content: center;
@@ -177,7 +181,6 @@
             color: #fff; border: 2px solid #fff; font-size: 20px;
             cursor: pointer; line-height: 1;
         }
-        /* Floating per-note font-size control — only visible while the note is being edited */
         .comment-fontsize-ctl {
             display: none;
             position: absolute; top: -46px; left: 50%; transform: translateX(-50%);
@@ -259,22 +262,26 @@
         .pe-icon { width:30px; height:30px; padding:3px; border:1px solid #cbd5e1; border-radius:6px; cursor:pointer; background:#fff; box-sizing:border-box; }
         .pe-icon.active { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); }
 
-        /* ── Markup toolbar (highlight + eraser) ── */
+        /* ── Markup toolbar (highlight + eraser + draw size) ── */
         .markup-controls { display:flex; gap:8px; align-items:flex-end; margin-top:8px; }
-        .hl-color-dot { width:18px; height:18px; border-radius:50%; border:2px solid #fff; box-shadow:0 0 0 1px #cbd5e1; }
         .btn-eraser.active { background: var(--warning); color:#fff; border-color: var(--warning); }
-        /* Toggle buttons that "stay pushed" while a placement/draw mode is active */
         .btn-toggle.active {
             background: var(--accent); color:#fff; border-color: var(--accent);
             box-shadow: inset 0 2px 5px rgba(0,0,0,0.3);
         }
         .btn.pressed { box-shadow: inset 0 2px 5px rgba(0,0,0,0.35); }
-        /* Live rubber-band rectangle while drawing a highlight on the map */
+        
         #hl-draw-preview {
             position: absolute; pointer-events: none; z-index: 1400;
             border: 1.5px dashed rgba(0,0,0,0.55); border-radius: 2px; display: none;
         }
-        /* Crosshair cursor on the map while in a placement/draw mode */
+        /* Live rubber-band square while drawing an icon size on the map */
+        #size-draw-preview {
+            position: absolute; pointer-events: none; z-index: 1400;
+            border: 2px solid var(--accent); border-radius: 2px; display: none;
+            background: rgba(37, 99, 235, 0.25);
+        }
+        
         #map.placing { cursor: crosshair !important; }
 
         #loading-overlay {
@@ -291,7 +298,6 @@
         .well-del-btn { background: none; border: 1px solid var(--danger); color: var(--danger); border-radius: 4px; cursor: pointer; font-size: 0.7rem; padding: 2px 6px; flex-shrink: 0; }
 
         /* ── Map overlays (tally table + legend + info box) ── */
-        /* These are Leaflet markers — they live in map-space and scale/pan with the map */
         .overlay-wrapper {
             transform: scale(var(--zoom-scale, 1));
             transform-origin: top left;
@@ -300,7 +306,7 @@
             display: inline-block;
             box-shadow: 2px 2px 8px rgba(0,0,0,0.2);
             font-family: 'Inter', system-ui, sans-serif;
-            pointer-events: auto;   /* override Leaflet's pointer-events:none on icon container */
+            pointer-events: auto;
         }
         .overlay-table {
             border-collapse: collapse; font-size: var(--label-fs);
@@ -350,8 +356,8 @@
             <h1>Site Mapper</h1>
             <span onclick="toggleSidebar(false)" style="cursor:pointer;font-size:1.2rem;">✕</span>
         </div>
+        
         <div class="scroll-area">
-
             <div class="step">
                 <span class="step-title">1. Base Map Setup</span>
                 <input type="file" id="map-upload" accept="image/*,application/pdf" style="display:none;" onchange="handleFileUpload(event)">
@@ -399,47 +405,47 @@
                         <div id="icon-options" class="custom-select-options"></div>
                     </div>
                 </div>
-                <!-- Label Size — applies to ALL labels immediately (no warning) -->
+                
+                <!-- Label Size — applies to ALL labels immediately -->
                 <div style="margin-top:15px;">
                     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
                         <label style="font-size:0.7rem;font-weight:700;color:#64748b;margin:0;">LABEL SIZE</label>
                         <div style="display:flex;align-items:center;gap:6px;">
                             <button type="button" class="size-step" onclick="stepFontSize(-1)" title="Smaller labels">&minus;</button>
-                            <span style="min-width:40px;text-align:center;font-size:0.8rem;font-weight:800;color:#334155;"><span id="font-size-val">11</span>px</span>
+                            <input type="number" id="label-font-size" class="size-input" value="11" onchange="updateFontSize(this.value)">
                             <button type="button" class="size-step" onclick="stepFontSize(1)" title="Larger labels">+</button>
+                            <span style="font-size:0.8rem;font-weight:800;color:#334155;">px</span>
                         </div>
                     </div>
                 </div>
-                <!-- Icon Size — sets NEW points; use the button to apply to existing -->
+                
+                <!-- Icon Size — sets NEW points -->
                 <div style="margin-top:12px;">
                     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-                        <label style="font-size:0.7rem;font-weight:700;color:#64748b;margin:0;">ICON SIZE</label>
+                        <div style="display:flex;align-items:center;gap:6px;">
+                            <label style="font-size:0.7rem;font-weight:700;color:#64748b;margin:0;">ICON SIZE</label>
+                            <button type="button" class="btn btn-outline btn-toggle" id="icon-draw-btn" onclick="toggleIconDrawMode()" style="padding: 2px 6px; font-size: 0.65rem; width: auto; margin:0; line-height: 1;" title="Draw a square on the map to set icon size">Draw</button>
+                            <span style="font-size:0.7rem;font-weight:700;color:#64748b;margin:0 2px;">or</span>
+                        </div>
                         <div style="display:flex;align-items:center;gap:6px;">
                             <button type="button" class="size-step" onclick="stepIconSize(-1)" title="Smaller icons">&minus;</button>
-                            <span style="min-width:40px;text-align:center;font-size:0.8rem;font-weight:800;color:#334155;"><span id="size-val">15</span>px</span>
+                            <input type="number" id="p-size" class="size-input" value="15" onchange="this.value = Math.max(1, parseInt(this.value)||15)">
                             <button type="button" class="size-step" onclick="stepIconSize(1)" title="Larger icons">+</button>
-                        </div>
-                    </div>
-                    <div style="margin-top:8px;display:flex;align-items:center;gap:8px;">
-                        <span style="font-size:0.62rem;font-weight:700;color:#94a3b8;text-transform:uppercase;flex:0 0 auto;">Preview</span>
-                        <div style="flex:1;height:88px;border:1px dashed #cbd5e1;border-radius:8px;background:#f8fafc;display:flex;align-items:center;justify-content:center;overflow:hidden;" title="Shows the marker icon at the exact size it will appear on the map">
-                            <div id="icon-size-preview"></div>
+                            <span style="font-size:0.8rem;font-weight:800;color:#334155;">px</span>
                         </div>
                     </div>
                     <button type="button" class="btn btn-outline" style="width:auto;padding:4px 10px;font-size:0.68rem;margin-top:8px;" onclick="applyIconSizeToAll()" title="Resize every existing point to the current icon size">Apply to all icons</button>
                 </div>
+                
                 <!-- Clear all annotations -->
                 <div style="margin-top:12px;">
                     <button class="btn btn-danger-outline" style="width:auto;padding:4px 8px;font-size:0.7rem;margin-top:0;" onclick="requestClear()">CLEAR ALL</button>
                 </div>
-                <input type="hidden" id="p-size" value="15">
-                <input type="hidden" id="label-font-size" value="11">
             </div>
 
             <div class="step">
                 <span class="step-title">Annotations</span>
 
-                <!-- Three checkboxes grouped together -->
                 <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin-bottom:6px;">
                     <input type="checkbox" id="coc-toggle" style="width:auto;padding:0;margin:0;cursor:pointer;" onchange="toggleCocPanel(this.checked)">
                     <span style="font-size:0.75rem;font-weight:700;color:#334155;">COCs</span>
@@ -469,7 +475,6 @@
                     <span style="font-size:0.75rem;font-weight:700;color:#334155;">Hide Legend</span>
                 </label>
 
-                <!-- Buttons below the three checkboxes -->
                 <button class="btn btn-outline" onclick="addCommentBox()">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
                     Add New Note Box
@@ -483,7 +488,6 @@
                     Click <b>Add COC Label</b> (turns blue) then click the map to drop labels.
                 </p>
 
-                <!-- Highlight + eraser controls -->
                 <div class="markup-controls">
                     <button class="btn btn-outline" id="highlight-btn" style="flex:1;margin-top:0;" onclick="toggleHighlightDraw()">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l-4 4v3h3l4-4"/><path d="M22 2 12 12"/><path d="m15 5 4 4"/><path d="M13.5 6.5 17.5 10.5 21 7 17 3z"/></svg>
@@ -533,6 +537,7 @@
     <div id="map-container">
         <div id="map"></div>
         <div id="hl-draw-preview"></div>
+        <div id="size-draw-preview"></div>
         <div id="map-placeholder">
             <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
                 <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/>
@@ -573,21 +578,19 @@
 </script>
 
 <script>
-// ═══════════════════════════════════════════════════════════════
 // TEMPLATE CAPTURE — must be the very first statement so we
 // snapshot the clean HTML before Leaflet mutates the DOM.
-// ═══════════════════════════════════════════════════════════════
 const _templateHtml = '<!DOCTYPE html>\n<html lang="en">' + document.documentElement.innerHTML + '</html>';
 
-// ─── PDF.js worker ─────────────────────────────────────────────
+// PDF.js worker
 pdfjsLib.GlobalWorkerOptions.workerSrc =
     'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
-// ─── Colour palette ─────────────────────────────────────────────
+// Colour palette
 const PALETTE = { red: '#cc2200', blue: '#1a56db', green: '#166534', black: '#111827' };
 function getColor(name) { return PALETTE[name] || name; }
 
-// ─── Utilities ──────────────────────────────────────────────────
+// Utilities
 function escapeHtml(s) {
     return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
@@ -597,9 +600,7 @@ function showLoading(msg) {
 }
 function hideLoading() { document.getElementById('loading-overlay').style.display = 'none'; }
 
-// ═══════════════════════════════════════════════════════════════
-// ICON GENERATORS
-// ═══════════════════════════════════════════════════════════════
+// Icon generators
 const iconGenerators = {
     well_quad: c => `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><circle cx="50" cy="50" r="46" fill="white" stroke="${c}" stroke-width="2"/><path d="M50 50 L50 4 A46 46 0 0 1 96 50 Z" fill="${c}"/><path d="M50 50 L50 96 A46 46 0 0 1 4 50 Z" fill="${c}"/><line x1="50" y1="0" x2="50" y2="100" stroke="${c}" stroke-width="2"/><line x1="0" y1="50" x2="100" y2="50" stroke="${c}" stroke-width="2"/></svg>`,
     triangle_solid: c => `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M50 8 L92 85 L8 85 Z" fill="${c}"/></svg>`,
@@ -616,32 +617,27 @@ const iconNames = {
     crosshair_full: 'Crosshair (Full)'
 };
 
-// ═══════════════════════════════════════════════════════════════
-// LEAFLET MAP
-// ═══════════════════════════════════════════════════════════════
 var map = L.map('map', {
     crs: L.CRS.Simple, minZoom: -5, maxZoom: 5,
     zoomSnap: 0.1, attributionControl: false
 }).setView([0, 0], 0);
 
-var highlightLayer = L.layerGroup().addTo(map);   // highlight markups — sit beneath markers
+var highlightLayer = L.layerGroup().addTo(map);
 var pointLayer   = L.layerGroup().addTo(map);
 var commentLayer = L.layerGroup().addTo(map);
-var cocBoxLayer  = L.layerGroup().addTo(map);     // standalone COC label boxes
-var overlayLayer = L.layerGroup().addTo(map);   // info box, tally, legend — live in map-space
+var cocBoxLayer  = L.layerGroup().addTo(map);
+var overlayLayer = L.layerGroup().addTo(map);
 var _infoMarker = null, _tallyMarker = null, _legendMarker = null;
 var overlay      = null;
-var _isDragging  = false;   // set during any drag; blocks map click from creating a point
-var _eraserMode  = false;   // when true, clicking a highlight deletes it
-var _cocPlaceMode = false;  // when true, clicking the map drops a COC label
-var _hlDrawMode   = false;  // when true, click-drag on the map draws a highlight
+var _isDragging  = false;
+var _eraserMode  = false;
+var _cocPlaceMode = false;
+var _hlDrawMode   = false;
+var _iconDrawMode = false;
 
-// Pane for highlight markups — above everything else so highlights sit on top
 map.createPane('highlightPane');
 map.getPane('highlightPane').style.zIndex = '650';
 
-// Custom pane for overlay markers — sits above the default marker pane (600)
-// so legend/tally always appear in front of note boxes
 map.createPane('overlayMarkerPane');
 map.getPane('overlayMarkerPane').style.zIndex = '620';
 
@@ -653,22 +649,20 @@ function updateZoomScale() {
     document.documentElement.style.setProperty('--zoom-scale', scale);
 }
 
-// ── Plot point on map click ─────────────────────────────────────
+// Map Click Logic
 map.on('click', function(e) {
-    if (_isDragging) return;          // a drag just ended — do not create a point
-    if (_hlDrawMode)  return;          // highlight draw mode handles its own mouse events
-    if (_eraserMode)  return;          // eraser mode handles its own mouse events
+    if (_isDragging) return;
+    if (_hlDrawMode)  return;
+    if (_eraserMode)  return;
+    if (_iconDrawMode) return; 
     if (!state.imageUri) { alert('Please upload a base map first.'); return; }
 
-    // COC-label placement mode: drop a standalone COC label where clicked
     if (_cocPlaceMode) {
         placeCocBoxAt(e.latlng);
         return;
     }
 
-    // Point ID is optional — a blank ID simply drops an unlabeled marker.
     const id = document.getElementById('p-id').value.trim();
-
     state.points.push({
         id,
         color: document.getElementById('p-color').value,
@@ -683,9 +677,6 @@ map.on('click', function(e) {
     renderAll();
 });
 
-// ═══════════════════════════════════════════════════════════════
-// FILE UPLOAD (PDF + image)
-// ═══════════════════════════════════════════════════════════════
 async function handleFileUpload(event) {
     const file = event.target.files[0];
     if (!file) return;
@@ -697,13 +688,9 @@ async function handleFileUpload(event) {
             const arrayBuffer = await file.arrayBuffer();
             const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
             const page = await pdf.getPage(1);
-            // Record original page size in PDF points (at scale 1, 1 unit = 1 pt at 72 dpi)
             const viewport1 = page.getViewport({ scale: 1 });
             state.origPdfWidth  = viewport1.width;
             state.origPdfHeight = viewport1.height;
-            // Render at high resolution for a crisp working canvas — never downscale
-            // the source. Target 3.5× (~252 dpi); clamp only so very large sheets stay
-            // within a safe pixel budget and don't exhaust browser memory.
             const MAXPIX = 32e6;
             let rScale = 3.5;
             if (viewport1.width * viewport1.height * rScale * rScale > MAXPIX) {
@@ -719,7 +706,6 @@ async function handleFileUpload(event) {
             state.imgWidth  = canvas.width;
             state.imgHeight = canvas.height;
         } else {
-            // Raster image — assume 96 dpi screen pixels, convert to 72 pt
             const uri = await new Promise((res, rej) => {
                 const r = new FileReader();
                 r.onload = e => res(e.target.result);
@@ -735,11 +721,10 @@ async function handleFileUpload(event) {
             state.imageUri      = uri;
             state.imgWidth      = img.naturalWidth;
             state.imgHeight     = img.naturalHeight;
-            state.origPdfWidth  = img.naturalWidth  * 0.75;   // 96dpi → 72pt
+            state.origPdfWidth  = img.naturalWidth  * 0.75;
             state.origPdfHeight = img.naturalHeight * 0.75;
         }
 
-        // Reset annotations and overlays on new map load
         state.points   = [];
         state.comments = [];
         state.highlights = [];
@@ -758,7 +743,7 @@ async function handleFileUpload(event) {
         document.getElementById('img-status').textContent = '⚠ Load error.';
     } finally {
         hideLoading();
-        event.target.value = ''; // allow re-upload of same file
+        event.target.value = '';
     }
 }
 
@@ -774,13 +759,6 @@ function loadMap() {
     if (rb) rb.style.display = 'block';
 }
 
-// ═══════════════════════════════════════════════════════════════
-// ROTATE BASE MAP 90° CLOCKWISE
-// Re-rasterises the current base map a quarter turn and rotates every
-// annotation's coordinates to match, so markups stay pinned to features.
-// Works for PDF- and image-sourced maps, and after a session reload
-// (operates on the stored raster, not the original upload).
-// ═══════════════════════════════════════════════════════════════
 async function rotateMap() {
     if (!state.imageUri) { alert('Please upload a base map first.'); return; }
     showLoading('Rotating map…');
@@ -789,34 +767,27 @@ async function rotateMap() {
         const oldW = state.imgWidth;
         const oldH = state.imgHeight;
 
-        // ── Re-rasterise the base image a quarter-turn clockwise ──
         const canvas  = document.createElement('canvas');
-        canvas.width  = oldH;   // new width  = old height
-        canvas.height = oldW;   // new height = old width
+        canvas.width  = oldH;
+        canvas.height = oldW;
         const ctx = canvas.getContext('2d');
-        ctx.translate(canvas.width, 0);   // 90° CW: shift then rotate
+        ctx.translate(canvas.width, 0);
         ctx.rotate(Math.PI / 2);
         ctx.drawImage(img, 0, 0);
         state.imageUri  = canvas.toDataURL('image/png');
         state.imgWidth  = oldH;
         state.imgHeight = oldW;
 
-        // Swap the underlying page dimensions so the PDF export re-orients too
         const tmpPdf = state.origPdfWidth;
         state.origPdfWidth  = state.origPdfHeight;
         state.origPdfHeight = tmpPdf;
 
-        // ── Rotate all annotation coordinates 90° CW ──
-        // CRS.Simple: lng = x-from-left, lat = y-from-bottom.
-        // A 90° CW turn maps (lat,lng) → (oldW − lng, lat).
         const rot = (lat, lng) => ({ lat: oldW - lng, lng: lat });
 
         (state.points   || []).forEach(p => { const n = rot(p.lat, p.lng); p.lat = n.lat; p.lng = n.lng; });
         (state.comments || []).forEach(c => { const n = rot(c.lat, c.lng); c.lat = n.lat; c.lng = n.lng; });
         (state.cocBoxes || []).forEach(b => { const n = rot(b.lat, b.lng); b.lat = n.lat; b.lng = n.lng; });
 
-        // Highlights are stored as top-left corner + width/height; a quarter
-        // turn swaps their extents and relocates the anchoring corner.
         (state.highlights || []).forEach(h => {
             const nLat = oldW - h.lng;
             const nLng = h.lat - h.height;
@@ -825,14 +796,11 @@ async function rotateMap() {
             h.lat = nLat; h.lng = nLng; h.width = nW; h.height = nH;
         });
 
-        // Draggable overlay boxes (tally / legend / info)
         ['tallyLatLng', 'legendLatLng', 'infoLatLng'].forEach(k => {
             if (state[k]) { const n = rot(state[k].lat, state[k].lng); state[k] = { lat: n.lat, lng: n.lng }; }
         });
 
         state.rotation = ((state.rotation || 0) + 90) % 360;
-
-        // Rebuild overlay + refit + redraw everything at the new orientation
         loadMap();
     } catch (err) {
         console.error(err);
@@ -842,9 +810,6 @@ async function rotateMap() {
     }
 }
 
-// ═══════════════════════════════════════════════════════════════
-// RENDER ALL
-// ═══════════════════════════════════════════════════════════════
 function renderAll() {
     highlightLayer.clearLayers();
     pointLayer.clearLayers();
@@ -860,7 +825,6 @@ function renderAll() {
     renderInfoOverlay();
 }
 
-// ─── Point Markers ──────────────────────────────────────────────
 function buildMarkerHtml(pt) {
     const color = getColor(pt.color);
     const s     = pt.size;
@@ -870,11 +834,9 @@ function buildMarkerHtml(pt) {
     const angle = Math.atan2(dy, dx) * 180 / Math.PI;
     const flip  = dx < 0;
 
-    // Build rows: Point ID first (omitted when blank), then each selected COC
     const rows = [pt.id, ...(state.hideCocs ? [] : (pt.cocs || []))].filter(r => r != null && r !== '');
     const rowsHtml = rows.map(r => `<div class="callout-row">${escapeHtml(r)}</div>`).join('');
 
-    // With no label rows (unlabeled point) draw just the icon — no leader/box.
     const leaderHtml = rows.length
         ? `<div class="callout-leader" style="width:${len}px;transform:rotate(${angle}deg);"></div>
         <div class="callout-label-stack" data-callout
@@ -897,29 +859,24 @@ function renderMarker(pt, idx) {
     const marker = L.marker([pt.lat, pt.lng], { icon, interactive: false });
     marker.addTo(pointLayer);
 
-    // Attach interaction handlers after element is in DOM
     setTimeout(() => {
         const el = marker.getElement();
         if (!el) return;
-        // Make SVG icon draggable and block map-click pass-through
         const svgContainer = el.querySelector('.marker-svg-container');
         if (svgContainer) {
             svgContainer.style.pointerEvents = 'auto';
             svgContainer.style.cursor = 'grab';
             svgContainer.addEventListener('click',     e => e.stopPropagation());
-            svgContainer.addEventListener('mousedown', e => e.stopPropagation()); // prevent map drag start
+            svgContainer.addEventListener('mousedown', e => e.stopPropagation());
             attachMarkerDrag(svgContainer, pt, marker);
         }
-        // Callout label drag (repositions label only)
         const calloutEl = el.querySelector('[data-callout]');
         if (calloutEl) attachCalloutDrag(calloutEl, pt);
-        // Extend the leader to the box center now that the label is laid out
         const wrap = el.querySelector('.custom-marker-wrapper');
         if (wrap) { wrap._pt = pt; positionLeader(wrap, pt); }
     }, 0);
 }
 
-/** Drag the whole marker (icon + callout) to a new map position */
 function attachMarkerDrag(svgEl, pt, marker) {
     const startDrag = (e) => {
         const isTouch = e.type === 'touchstart';
@@ -966,7 +923,6 @@ function attachMarkerDrag(svgEl, pt, marker) {
 }
 
 function attachCalloutDrag(calloutEl, pt) {
-    // Block click from reaching map (prevents point creation on simple tap of label)
     calloutEl.addEventListener('click', e => e.stopPropagation());
 
     const startDrag = (e) => {
@@ -1011,33 +967,25 @@ function attachCalloutDrag(calloutEl, pt) {
     calloutEl.addEventListener('touchstart', startDrag, { passive: false });
 }
 
-/** Aim the leader at the CENTER of the label box (not its near edge).
- *  The box paints on top (opaque), so it covers the inner half of the line and
- *  the line emerges flush from the border with no gap. The box near-edge sits at
- *  (dx,dy); its center is half the box width further along X (side depends on dx).
- *  Requires the stack to be laid out so offsetWidth is available. */
 function positionLeader(wrapper, pt) {
     const leader = wrapper.querySelector('.callout-leader');
     const stack  = wrapper.querySelector('[data-callout]');
     if (!leader || !stack) return;
     const { dx, dy } = pt.callout;
     const halfW = stack.offsetWidth / 2;
-    const ex    = dx + (dx < 0 ? -halfW : halfW);   // box-center X
+    const ex    = dx + (dx < 0 ? -halfW : halfW);
     const len   = Math.hypot(ex, dy);
     const angle = Math.atan2(dy, ex) * 180 / Math.PI;
     leader.style.width = len + 'px';
     leader.style.transform = `rotate(${angle}deg)`;
 }
 
-/** Reposition every marker's leader (e.g. after a live font-size change that
- *  resizes label boxes without a full re-render). */
 function repositionAllLeaders() {
     document.querySelectorAll('.custom-marker-wrapper').forEach(w => {
         if (w._pt) positionLeader(w, w._pt);
     });
 }
 
-/** Live-update callout DOM without a full re-render */
 function liveUpdateCallout(wrapper, pt) {
     const { dx, dy } = pt.callout;
     const stack  = wrapper.querySelector('[data-callout]');
@@ -1049,7 +997,6 @@ function liveUpdateCallout(wrapper, pt) {
     positionLeader(wrapper, pt);
 }
 
-// ─── Comment (Note) Boxes ───────────────────────────────────────
 var _cidCounter = 1;
 
 function addCommentBox() {
@@ -1085,9 +1032,6 @@ function buildCommentHtml(c) {
     </div>`;
 }
 
-// Half-width of the slider window around the current size. The slider gives fine
-// control within [size−W, size+W]; the ± buttons re-centre the window (see below)
-// so text can be grown/shrunk with no upper or lower limit beyond 1px.
 const NOTE_FONT_W = 24;
 
 function _noteEls(cid) {
@@ -1100,9 +1044,6 @@ function _noteEls(cid) {
     };
 }
 
-/** Apply a size to one note box. When recenter is true the slider window is
- *  re-centred on the new size (handle returns to the middle), which is what lets
- *  the size keep moving past the slider's ends. */
 function _noteFontSet(cid, size, recenter) {
     const c = state.comments.find(x => x._cid === cid);
     if (!c) return;
@@ -1121,19 +1062,12 @@ function _noteFontSet(cid, size, recenter) {
     }
 }
 
-// Slider drag — set size directly within the current window (no re-centre yet).
 function noteFontSlider(cid, val) { _noteFontSet(cid, parseInt(val, 10), false); }
-
-// Typed value — set any size (no upper limit; 1px floor) and re-centre the window.
 function noteFontType(cid, val) {
     const n = parseInt(val, 10);
     if (isNaN(n) || n < 1) return;
     _noteFontSet(cid, n, true);
 }
-
-/** ± buttons. If the slider is already pinned to the end being pushed, the click
- *  just re-centres the slider (size unchanged) so it can travel further; otherwise
- *  it nudges the size by 1. No upper limit; 1px floor. */
 function noteFontStep(cid, delta) {
     const c = state.comments.find(x => x._cid === cid);
     if (!c) return;
@@ -1142,7 +1076,7 @@ function noteFontStep(cid, delta) {
     const atMax = c.fontSize >= base + NOTE_FONT_W;
     const atMin = c.fontSize <= Math.max(1, base - NOTE_FONT_W);
     if ((delta > 0 && atMax) || (delta < 0 && atMin)) {
-        _noteFontSet(cid, c.fontSize, true);   // recenter slider, keep size
+        _noteFontSet(cid, c.fontSize, true);
         return;
     }
     _noteFontSet(cid, c.fontSize + delta, false);
@@ -1165,13 +1099,11 @@ function renderComment(comment) {
         const resizeHandle = el.querySelector('.comment-resize-handle');
         const deleteBtn    = el.querySelector('.comment-delete');
 
-        // Prevent map click from firing inside the note box
         if (wrapper) {
             wrapper.addEventListener('click',     e => e.stopPropagation());
             wrapper.addEventListener('mousedown', e => e.stopPropagation());
         }
 
-        // Persist text edits to state
         if (textarea) {
             textarea.addEventListener('input', () => { comment.text = textarea.value; });
             textarea.addEventListener('click', e => e.stopPropagation());
@@ -1251,16 +1183,20 @@ function attachCommentResize(handle, comment, wrapper) {
     });
 }
 
-// ═══════════════════════════════════════════════════════════════
-// HIGHLIGHT MARKUPS
-// ═══════════════════════════════════════════════════════════════
 var _hidCounter = 1;
-const HL_OPACITY = 0.5;   // highlights are always 50% transparent
+const HL_OPACITY = 0.5;
 
-/** Sync the three map-mode buttons + map state to the current mode flags */
+function toggleIconDrawMode() {
+    if (!state.imageUri) { alert('Please upload a base map first.'); return; }
+    _iconDrawMode = !_iconDrawMode;
+    if (_iconDrawMode) { _cocPlaceMode = false; _eraserMode = false; _hlDrawMode = false; }
+    _refreshModeUI();
+}
+
 function _refreshModeUI() {
     document.getElementById('coc-label-btn').classList.toggle('active', _cocPlaceMode);
     document.getElementById('eraser-btn').classList.toggle('active', _eraserMode);
+    document.getElementById('icon-draw-btn').classList.toggle('active', _iconDrawMode);
 
     const hlBtn = document.getElementById('highlight-btn');
     if (_hlDrawMode) {
@@ -1276,38 +1212,38 @@ function _refreshModeUI() {
         hlBtn.style.color       = '';
     }
 
-    // Highlight draw and eraser modes hijack mousedown, so disable map panning while active
-    if (_hlDrawMode || _eraserMode) { map.dragging.disable(); } else { map.dragging.enable(); }
-
-    // Reflect eraser on existing highlights so their cursor changes
+    if (_hlDrawMode || _eraserMode || _iconDrawMode) { map.dragging.disable(); } else { map.dragging.enable(); }
     document.querySelectorAll('.highlight-wrapper').forEach(w => w.classList.toggle('erase-mode', _eraserMode));
+    
+    // Toggle crosshair cursor logic based on active interaction mode
+    const placing = _cocPlaceMode || _hlDrawMode || _eraserMode || _iconDrawMode;
+    if (placing) document.getElementById('map').classList.add('placing');
+    else document.getElementById('map').classList.remove('placing');
 }
 
 function updateHlPreview() {
-    // Keep the Highlight button tinted to match the current color while active
     if (_hlDrawMode) _refreshModeUI();
 }
 
 function toggleEraser() {
     _eraserMode = !_eraserMode;
-    if (_eraserMode) { _cocPlaceMode = false; _hlDrawMode = false; }
+    if (_eraserMode) { _cocPlaceMode = false; _hlDrawMode = false; _iconDrawMode = false; }
     _refreshModeUI();
 }
 
 function toggleHighlightDraw() {
     if (!state.imageUri) { alert('Please upload a base map first.'); return; }
     _hlDrawMode = !_hlDrawMode;
-    if (_hlDrawMode) { _cocPlaceMode = false; _eraserMode = false; }
+    if (_hlDrawMode) { _cocPlaceMode = false; _eraserMode = false; _iconDrawMode = false; }
     _refreshModeUI();
 }
 
-/** Create a highlight from two latlng corners drawn on the map */
 function addHighlightFromCorners(p1, p2) {
     const topLat  = Math.max(p1.lat, p2.lat);
     const leftLng = Math.min(p1.lng, p2.lng);
     const width   = Math.abs(p2.lng - p1.lng);
     const height  = Math.abs(p1.lat - p2.lat);
-    if (width < 5 || height < 5) return;   // ignore tiny accidental drags
+    if (width < 5 || height < 5) return;
     const color   = document.getElementById('hl-color').value;
     state.highlights.push({
         _hid: _hidCounter++,
@@ -1317,16 +1253,14 @@ function addHighlightFromCorners(p1, p2) {
     renderAll();
 }
 
-// ── Click-drag drawing of highlight rectangles on the map ───────
+// Click-drag drawing of highlight rectangles
 (function initHighlightDraw() {
     const mapEl   = document.getElementById('map');
     const preview = document.getElementById('hl-draw-preview');
-
     const toCP = (clientX, clientY) => {
         const rect = mapEl.getBoundingClientRect();
         return L.point(clientX - rect.left, clientY - rect.top);
     };
-
     function start(e) {
         if (!_hlDrawMode) return;
         const isTouch = e.type === 'touchstart';
@@ -1383,7 +1317,91 @@ function addHighlightFromCorners(p1, p2) {
     mapEl.addEventListener('touchstart', start, { passive: false });
 })();
 
-// ── Click-hold-drag eraser: delete every highlight the pointer crosses ──
+// Click-drag drawing of icon size setting (constrained square)
+(function initIconSizeDraw() {
+    const mapEl   = document.getElementById('map');
+    const preview = document.getElementById('size-draw-preview');
+    const toCP = (clientX, clientY) => {
+        const rect = mapEl.getBoundingClientRect();
+        return L.point(clientX - rect.left, clientY - rect.top);
+    };
+
+    function start(e) {
+        if (!_iconDrawMode) return;
+        const isTouch = e.type === 'touchstart';
+        const src = isTouch ? e.touches[0] : e;
+        if (isTouch && e.cancelable) e.preventDefault();
+        e.stopPropagation();
+        _isDragging = true;
+        map.dragging.disable();
+
+        const startCP = toCP(src.clientX, src.clientY);
+        let   lastCP  = startCP;
+
+        preview.style.display = 'block';
+        preview.style.left    = startCP.x + 'px';
+        preview.style.top     = startCP.y + 'px';
+        preview.style.width   = '0px';
+        preview.style.height  = '0px';
+
+        const move = me => {
+            const isT = me.type === 'touchmove';
+            const m   = isT ? me.touches[0] : me;
+            if (isT && me.cancelable) me.preventDefault();
+            const cp = toCP(m.clientX, m.clientY);
+            lastCP = cp;
+
+            // Make it a constrained square to accurately represent an icon bound
+            const dx = Math.abs(cp.x - startCP.x);
+            const dy = Math.abs(cp.y - startCP.y);
+            const size = Math.max(dx, dy);
+
+            // Maintain the square drawn from the start corner towards the mouse
+            const drawX = cp.x < startCP.x ? startCP.x - size : startCP.x;
+            const drawY = cp.y < startCP.y ? startCP.y - size : startCP.y;
+
+            preview.style.left   = drawX + 'px';
+            preview.style.top    = drawY + 'px';
+            preview.style.width  = size + 'px';
+            preview.style.height = size + 'px';
+        };
+        const up = () => {
+            preview.style.display = 'none';
+
+            const dx = Math.abs(lastCP.x - startCP.x);
+            const dy = Math.abs(lastCP.y - startCP.y);
+            let drawnPx = Math.max(dx, dy);
+
+            if (drawnPx > 2) {
+                // Convert screen pixels back to underlying map reference zoom pixels
+                const scale = Math.pow(2, map.getZoom() - state.referenceZoom);
+                const baseSize = Math.max(1, Math.round(drawnPx / scale));
+                document.getElementById('p-size').value = baseSize;
+                
+                // Automatically turn off draw mode
+                _iconDrawMode = false;
+                _refreshModeUI();
+            }
+
+            document.removeEventListener('mousemove', move);
+            document.removeEventListener('mouseup',   up);
+            document.removeEventListener('touchmove', move);
+            document.removeEventListener('touchend',  up);
+            setTimeout(() => { _isDragging = false; }, 50);
+        };
+        
+        if (isTouch) {
+            document.addEventListener('touchmove', move, { passive: false });
+            document.addEventListener('touchend',  up);
+        } else {
+            document.addEventListener('mousemove', move);
+            document.addEventListener('mouseup',   up);
+        }
+    }
+    mapEl.addEventListener('mousedown',  start);
+    mapEl.addEventListener('touchstart', start, { passive: false });
+})();
+
 function _eraseAtContainerPoint(cp) {
     if (!(state.highlights || []).length) return false;
     const survivors = [];
@@ -1394,7 +1412,7 @@ function _eraseAtContainerPoint(cp) {
         const minX = Math.min(tl.x, br.x), maxX = Math.max(tl.x, br.x);
         const minY = Math.min(tl.y, br.y), maxY = Math.max(tl.y, br.y);
         if (cp.x >= minX && cp.x <= maxX && cp.y >= minY && cp.y <= maxY) {
-            removed = true;   // pointer is over this highlight → erase it
+            removed = true;
         } else {
             survivors.push(h);
         }
@@ -1445,17 +1463,7 @@ function _eraseAtContainerPoint(cp) {
     mapEl.addEventListener('touchstart', start, { passive: false });
 })();
 
-function deleteHighlight(hid) {
-    state.highlights = state.highlights.filter(h => h._hid !== hid);
-    renderAll();
-}
-
 function renderHighlight(h) {
-    // h.width/h.height are stored in image-pixel (CRS) units. The wrapper is scaled
-    // by --zoom-scale = 2^(zoom − referenceZoom), so to render at the true map scale
-    // (2^zoom px per image px) the base CSS size must be image-px × 2^referenceZoom.
-    // (When referenceZoom is 0 this is a no-op; after a rotate it is what keeps the
-    //  drawn rectangle from resizing itself on release.)
     const refScale = Math.pow(2, state.referenceZoom || 0);
     const w = h.width  * refScale;
     const ht = h.height * refScale;
@@ -1472,9 +1480,6 @@ function renderHighlight(h) {
         if (!el) return;
         const wrapper = el.querySelector('.highlight-wrapper');
         if (!wrapper) return;
-
-        // Block clicks from reaching the map (e.g. plotting a point under a highlight).
-        // Eraser deletion is handled by the map-level click-hold-drag eraser.
         wrapper.addEventListener('click', e => e.stopPropagation());
         attachHighlightDrag(wrapper, h, marker);
     }, 0);
@@ -1482,7 +1487,7 @@ function renderHighlight(h) {
 
 function attachHighlightDrag(wrapper, h, marker) {
     const startDrag = (e) => {
-        if (_eraserMode) return;                 // eraser handles its own drag
+        if (_eraserMode) return;
         const isTouch = e.type === 'touchstart';
         if (isTouch && e.cancelable) e.preventDefault();
         e.stopPropagation();
@@ -1521,11 +1526,6 @@ function attachHighlightDrag(wrapper, h, marker) {
     wrapper.addEventListener('touchstart', startDrag, { passive: false });
 }
 
-// ═══════════════════════════════════════════════════════════════
-// STANDALONE COC LABEL BOXES
-// ═══════════════════════════════════════════════════════════════
-var _bidCounter = 1;
-
 function toggleCocPlaceMode() {
     if (!state.imageUri) { alert('Please upload a base map first.'); return; }
     _cocPlaceMode = !_cocPlaceMode;
@@ -1534,12 +1534,11 @@ function toggleCocPlaceMode() {
             alert('Check the COCs box and select at least one COC first.');
             _cocPlaceMode = false; _refreshModeUI(); return;
         }
-        _hlDrawMode = false; _eraserMode = false;
+        _hlDrawMode = false; _eraserMode = false; _iconDrawMode = false;
     }
     _refreshModeUI();
 }
 
-/** Drop a standalone COC label at a clicked map location */
 function placeCocBoxAt(latlng) {
     const cocs = getSelectedCocs();
     if (!cocs.length) {
@@ -1579,6 +1578,7 @@ function renderCocBox(b) {
         const stack = el.querySelector('[data-cocbox]');
         const del   = el.querySelector('.coc-box-delete');
         if (stack) {
+            stack._b = b;
             stack.addEventListener('click', e => e.stopPropagation());
             attachCocBoxDrag(stack, b, marker, del);
         }
@@ -1627,11 +1627,8 @@ function attachCocBoxDrag(stack, b, marker, delEl) {
     stack.addEventListener('touchstart', startDrag, { passive: false });
 }
 
-// ═══════════════════════════════════════════════════════════════
-// WELL LIST (sidebar)
-// ═══════════════════════════════════════════════════════════════
-var _editorIdx = null;   // index of point whose icon/color editor is open
-var _renameIdx = null;   // index of point currently being renamed
+var _editorIdx = null;
+var _renameIdx = null;
 
 function updateWellList() {
     const container = document.getElementById('well-list');
@@ -1661,7 +1658,6 @@ function updateWellList() {
             <button class="well-del-btn"  onclick="deletePoint(${idx})"  title="Remove point">✕</button>`;
         container.appendChild(div);
 
-        // Inline color / symbol editor
         if (idx === _editorIdx) {
             const editor = document.createElement('div');
             editor.className = 'point-editor';
@@ -1682,7 +1678,6 @@ function updateWellList() {
         }
     });
 
-    // Focus the rename input if one is active
     if (_renameIdx !== null) {
         setTimeout(() => {
             const inp = document.getElementById('rename-input-' + _renameIdx);
@@ -1712,14 +1707,10 @@ function deletePoint(idx) {
     renderAll();
 }
 
-// ═══════════════════════════════════════════════════════════════
-// ICON UI
-// ═══════════════════════════════════════════════════════════════
 function toggleIconDropdown() { document.getElementById('icon-options').classList.toggle('open'); }
 function isTriangleIcon(key) { return /triangle/.test(key); }
 function isDeepWellIcon(key) { return key === 'crosshair_full' || key === 'bullseye_tick'; }
 
-// The default Point ID prefix implied by a given marker icon
 function prefixForIcon(key) {
     if (isTriangleIcon(key)) return 'SB';
     if (isDeepWellIcon(key))  return 'DW';
@@ -1733,8 +1724,6 @@ function selectIcon(key) {
     updateIconTrigger();
     document.getElementById('icon-options').classList.remove('open');
 
-    // Switch the default Point ID prefix when the icon category changes,
-    // then let the normal numbering rule continue from there.
     if (newPrefix !== oldPrefix) {
         const idEl = document.getElementById('p-id');
         const cur  = idEl.value.trim();
@@ -1746,7 +1735,6 @@ function updateIconTrigger() {
     const color = getColor(document.getElementById('p-color').value);
     document.getElementById('current-icon-svg').innerHTML = iconGenerators[state.selectedIcon](color);
     document.getElementById('current-icon-text').innerText = iconNames[state.selectedIcon];
-    updateIconSizePreview();
 }
 function updateIconPreviews() {
     const color = getColor(document.getElementById('p-color').value);
@@ -1761,15 +1749,12 @@ function updateIconPreviews() {
     });
     updateIconTrigger();
 }
-// Close dropdown on outside click
+
 document.addEventListener('click', e => {
     if (!e.target.closest('.custom-select-container'))
         document.getElementById('icon-options').classList.remove('open');
 });
 
-// ═══════════════════════════════════════════════════════════════
-// SIDEBAR / MODAL
-// ═══════════════════════════════════════════════════════════════
 function toggleSidebar(show) {
     const sidebar = document.getElementById('sidebar');
     const app     = document.getElementById('app');
@@ -1780,36 +1765,14 @@ function requestClear() { document.getElementById('modal-overlay').style.display
 function closeModal()   { document.getElementById('modal-overlay').style.display = 'none'; }
 function confirmClear() { state.points = []; state.comments = []; state.highlights = []; state.cocBoxes = []; renderAll(); closeModal(); }
 
-// ═══════════════════════════════════════════════════════════════
-// UTILITIES
-// ═══════════════════════════════════════════════════════════════
-function updateSizeDisplay(val) { document.getElementById('size-val').textContent = val; updateIconSizePreview(); }
-
-/** Live preview of the marker icon rendered at the exact pixel size it will
- *  appear on the map (the current ICON SIZE value at reference/fit zoom). */
-function updateIconSizePreview() {
-    const box = document.getElementById('icon-size-preview');
-    if (!box) return;
-    const size  = parseInt(document.getElementById('p-size').value, 10) || 15;
-    const color = getColor((document.getElementById('p-color') || {}).value || 'red');
-    box.style.width  = size + 'px';
-    box.style.height = size + 'px';
-    box.innerHTML    = iconGenerators[state.selectedIcon || 'well_quad'](color);
-}
-
-/** Icon size +/- — sets the size used for NEW points only. Existing points are
- *  left untouched until "Apply to all icons" is used. No lower limit beyond 1px
- *  so icons can be made as small as desired. */
 function stepIconSize(delta) {
     const inp = document.getElementById('p-size');
     let v = parseInt(inp.value, 10) + delta;
     if (isNaN(v)) v = 15;
-    v = Math.max(1, Math.min(100, v));   // floor of 1px; keeps the icon renderable
+    v = Math.max(1, v);
     inp.value = v;
-    updateSizeDisplay(v);
 }
 
-/** Apply the current icon size to every existing point (with a warning). */
 function applyIconSizeToAll() {
     const v = parseInt(document.getElementById('p-size').value, 10) || 15;
     const n = (state.points || []).length;
@@ -1820,76 +1783,38 @@ function applyIconSizeToAll() {
     renderAll();
 }
 
-/** Label size +/- — applies to ALL labels immediately (no warning). */
 function stepFontSize(delta) {
     const inp = document.getElementById('label-font-size');
     let v = parseInt(inp.value, 10) + delta;
     if (isNaN(v)) v = 11;
-    v = Math.max(1, v);   // no lower or upper limit — 1px floor only (kept renderable)
-    inp.value = v;
+    v = Math.max(1, v);
     updateFontSize(v);
 }
 
 function autoIncrementId() {
     const el  = document.getElementById('p-id');
     const val = el.value;
-    if (!val.trim()) return;   // blank ID stays blank — unlabeled points don't auto-number
-    // Only increment the last number that appears BEFORE any opening parenthesis.
-    // Everything inside parentheses (e.g., sample depths) is preserved unchanged.
+    if (!val.trim()) return;
     const parenIdx = val.indexOf('(');
     if (parenIdx === -1) {
-        // No parentheses — increment the last numeric run as before
         el.value = val.replace(/(\d+)(?!.*\d)/, n => String(parseInt(n, 10) + 1));
     } else {
-        // Has parentheses — only touch the prefix before the first '('
         const prefix    = val.slice(0, parenIdx);
-        const suffix    = val.slice(parenIdx);           // includes '(' and everything after
+        const suffix    = val.slice(parenIdx);
         const newPrefix = prefix.replace(/(\d+)(?!.*\d)/, n => String(parseInt(n, 10) + 1));
         el.value = newPrefix + suffix;
     }
 }
 
 function updateFontSize(val) {
-    val = parseInt(val, 10);
+    val = Math.max(1, parseInt(val, 10) || 11);
     state.fontSize = val;
-    document.getElementById('font-size-val').textContent = val;
+    const inp = document.getElementById('label-font-size');
+    if (inp && parseInt(inp.value, 10) !== val) inp.value = val;
     document.documentElement.style.setProperty('--label-fs', val + 'px');
-    // Boxes resize with the font, so re-aim each leader at the new box center
     requestAnimationFrame(repositionAllLeaders);
-    // Overlay markers use var(--label-fs) inline — CSS var update is instant.
-    // Info marker uses font-size:var(--label-fs) so no rebuild needed.
-    // Point callouts use .callout-row CSS class → instant.
-    // Tally rows use .overlay-table class → instant.
-    // Legend label cells inherit from .overlay-table → instant.
-    // All good — no renderAll needed.
 }
 
-// ═══════════════════════════════════════════════════════════════
-// EXPORT: PNG IMAGE
-// ═══════════════════════════════════════════════════════════════
-async function generateImage() {
-    if (!state.imageUri) { alert('Please load a map first.'); return; }
-    showLoading('Capturing map…');
-    try {
-        const canvas = await html2canvas(document.getElementById('map'), {
-            useCORS: true, allowTaint: true,
-            scale: window.devicePixelRatio || 1,
-            backgroundColor: '#ffffff', logging: false
-        });
-        const a = document.createElement('a');
-        a.download = `site-map-${state.fdepId || 'export'}-${new Date().toISOString().slice(0,10)}.png`;
-        a.href = canvas.toDataURL('image/png');
-        a.click();
-    } catch (err) {
-        alert('Image export error: ' + err.message);
-    } finally { hideLoading(); }
-}
-
-// ═══════════════════════════════════════════════════════════════
-// EXPORT: PDF — canvas-composite, original dimensions preserved
-// ═══════════════════════════════════════════════════════════════
-
-/** Resolve an image src to a loaded HTMLImageElement */
 function _loadImg(src) {
     return new Promise((res, rej) => {
         const img = new Image();
@@ -1899,54 +1824,215 @@ function _loadImg(src) {
     });
 }
 
-/** Load an SVG string as a drawable HTMLImageElement */
 function _loadSvg(svgStr) {
     return _loadImg('data:image/svg+xml,' + encodeURIComponent(svgStr));
 }
 
-/**
- * Scale factor converting an on-screen CSS-pixel size into native image
- * pixels for the PDF canvas, so exported markups match the preview exactly.
- * On screen a markup is authored in CSS px and scaled by
- *   --zoom-scale = 2^(zoom - referenceZoom),
- * and at the reference (fit) zoom one image pixel spans 2^referenceZoom
- * screen pixels. So a CSS-px value occupies value * 2^(-referenceZoom)
- * image pixels — which is what the PDF must draw.
- */
 function _pdfScale() {
     return Math.pow(2, -(state.referenceZoom || 0));
 }
 
-/**
- * Draw a stacked callout label (one box per row, all equal width).
- * rows      — array of strings; first is Point ID, rest are COCs
- * alignRight — true → stack extends LEFT from (x, y)
- */
+// ── DOM-measured export ─────────────────────────────────────────────
+// The browser has already laid out every label, note and table. Rather
+// than re-deriving that geometry from font metrics (line-height, padding
+// and text width assumptions drift from real layout, badly so at large
+// label sizes), the export reads the live DOM rectangles and reproduces
+// them. Dividing on-screen rects by the current --zoom-scale recovers
+// reference-zoom pixels exactly, which _pdfScale() maps to image pixels.
+
+function _zoomScaleNow() {
+    return Math.pow(2, map.getZoom() - (state.referenceZoom || 0));
+}
+
+// Rect of el in reference-zoom px, relative to an on-screen anchor point.
+function _refRect(el, anchor, zs) {
+    const r = el.getBoundingClientRect();
+    return { x: (r.left - anchor.x) / zs, y: (r.top - anchor.y) / zs,
+             w: r.width / zs, h: r.height / zs };
+}
+
+function _cellFont(cs) {
+    const style = (cs.fontStyle && cs.fontStyle !== 'normal') ? cs.fontStyle + ' ' : '';
+    return `${style}${cs.fontWeight} ${parseFloat(cs.fontSize)}px ${cs.fontFamily}`;
+}
+
+function _fillCellBg(ctx, R, cs) {
+    const bg = cs.backgroundColor;
+    if (bg && bg !== 'transparent' && !/rgba\(\s*0\s*,\s*0\s*,\s*0\s*,\s*0\s*\)/.test(bg)) {
+        ctx.fillStyle = bg;
+        ctx.fillRect(R.x, R.y, R.w, R.h);
+    }
+}
+
+function _strokeCellBorders(ctx, R, cs) {
+    const sides = [
+        ['borderTopWidth',    'borderTopColor',    R.x,       R.y,       R.x + R.w, R.y      ],
+        ['borderRightWidth',  'borderRightColor',  R.x + R.w, R.y,       R.x + R.w, R.y + R.h],
+        ['borderBottomWidth', 'borderBottomColor', R.x,       R.y + R.h, R.x + R.w, R.y + R.h],
+        ['borderLeftWidth',   'borderLeftColor',   R.x,       R.y,       R.x,       R.y + R.h]
+    ];
+    for (const [wProp, cProp, x1, y1, x2, y2] of sides) {
+        const bw = parseFloat(cs[wProp]) || 0;
+        if (!bw) continue;
+        ctx.strokeStyle = cs[cProp];
+        ctx.lineWidth = bw;
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    }
+}
+
+function _drawCellText(ctx, el, R, cs) {
+    const text = (el.textContent || '').replace(/\s+/g, ' ').trim();
+    if (!text) return;
+    ctx.font = _cellFont(cs);
+    ctx.fillStyle = cs.color;
+    ctx.textBaseline = 'middle';
+    const cy = R.y + R.h / 2;
+    if (cs.textAlign === 'center') {
+        ctx.textAlign = 'center';
+        ctx.fillText(text, R.x + R.w / 2, cy);
+        ctx.textAlign = 'left';
+    } else {
+        const padL = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.borderLeftWidth) || 0);
+        ctx.textAlign = 'left';
+        ctx.fillText(text, R.x + padL, cy);
+    }
+}
+
+// Marker + leader + callout label stack, taken from the live wrapper.
+async function _drawPointFromDom(ctx, pt, wrapper) {
+    const zs = _zoomScaleNow(), sc = _pdfScale();
+    const wr = wrapper.getBoundingClientRect();   // 0x0 wrapper: left/top = anchor
+    const anchor = { x: wr.left, y: wr.top };
+    const px = pt.lng, py = state.imgHeight - pt.lat;
+    const svgImg = await _loadSvg((iconGenerators[pt.icon] || iconGenerators.well_quad)(getColor(pt.color)));
+    const s = pt.size * sc;
+
+    const stack = wrapper.querySelector('[data-callout]');
+    if (!stack) {
+        ctx.drawImage(svgImg, px - s / 2, py - s / 2, s, s);
+        return;
+    }
+    const S = _refRect(stack, anchor, zs);
+
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.scale(sc, sc);
+    // white halo behind the whole stack
+    ctx.shadowColor = 'white'; ctx.shadowBlur = 5;
+    ctx.fillStyle = 'white';
+    ctx.fillRect(S.x - 2, S.y - 2, S.w + 4, S.h + 4);
+    ctx.shadowBlur = 0;
+    // leader from the marker to the stack centre (under the rows, like on screen)
+    // leader endpoint matches positionLeader(): for either flip direction the
+    // endpoint reduces to the stack's centre (dx±halfW measured from the
+    // anchor edge == S.x + S.w/2). Verified against positionLeader().
+    ctx.save();
+    ctx.shadowColor = 'white'; ctx.shadowBlur = 3;
+    ctx.strokeStyle = '#000'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(S.x + S.w / 2, S.y + S.h / 2); ctx.stroke();
+    ctx.restore();
+    // label rows exactly where the DOM laid them out
+    for (const row of wrapper.querySelectorAll('.callout-row')) {
+        const cs = getComputedStyle(row);
+        const R  = _refRect(row, anchor, zs);
+        _fillCellBg(ctx, R, cs);
+        _strokeCellBorders(ctx, R, cs);
+        _drawCellText(ctx, row, R, cs);
+    }
+    ctx.restore();
+
+    // icon last: on screen .marker-svg-container has z-index 5, above the rows
+    ctx.drawImage(svgImg, px - s / 2, py - s / 2, s, s);
+}
+
+function _cocDomFor(b) {
+    for (const el of document.querySelectorAll('[data-cocbox]')) {
+        if (el._b === b) return el;
+    }
+    return null;
+}
+
+function _drawCocBoxFromDom(ctx, b, stack) {
+    const zs = _zoomScaleNow(), sc = _pdfScale();
+    const sr = stack.getBoundingClientRect();     // top-left = anchor
+    const anchor = { x: sr.left, y: sr.top };
+    ctx.save();
+    ctx.translate(b.lng, state.imgHeight - b.lat);
+    ctx.scale(sc, sc);
+    ctx.shadowColor = 'white'; ctx.shadowBlur = 5;
+    ctx.fillStyle = 'white';
+    ctx.fillRect(-2, -2, sr.width / zs + 4, sr.height / zs + 4);
+    ctx.shadowBlur = 0;
+    for (const row of stack.querySelectorAll('.callout-row')) {
+        const cs = getComputedStyle(row);
+        const R  = _refRect(row, anchor, zs);
+        _fillCellBg(ctx, R, cs);
+        _strokeCellBorders(ctx, R, cs);
+        _drawCellText(ctx, row, R, cs);
+    }
+    ctx.restore();
+}
+
+// Tally / legend / info box, reproduced cell-by-cell from the live table.
+// Returns false when the overlay is not on screen (then nothing is drawn,
+// matching the view).
+async function _drawOverlayFromDom(ctx, marker) {
+    if (!marker || !marker.getElement) return false;
+    const el = marker.getElement();
+    const wrapper = el && el.querySelector('.overlay-wrapper');
+    if (!wrapper) return false;
+
+    const zs = _zoomScaleNow(), sc = _pdfScale();
+    const wr = wrapper.getBoundingClientRect();   // top-left = anchor
+    const anchor = { x: wr.left, y: wr.top };
+    const ll = marker.getLatLng();
+
+    ctx.save();
+    ctx.translate(ll.lng, state.imgHeight - ll.lat);
+    ctx.scale(sc, sc);
+    const W = { x: 0, y: 0, w: wr.width / zs, h: wr.height / zs };
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(W.x, W.y, W.w, W.h);
+
+    const cells = [...wrapper.querySelectorAll('td, th')];
+    for (const cell of cells) {
+        _fillCellBg(ctx, _refRect(cell, anchor, zs), getComputedStyle(cell));
+    }
+    for (const cell of cells) {
+        const cs = getComputedStyle(cell);
+        const R  = _refRect(cell, anchor, zs);
+        _strokeCellBorders(ctx, R, cs);
+        const svg = cell.querySelector('svg');
+        if (svg) {
+            const ir  = _refRect(svg, anchor, zs);
+            const img = await _loadSvg(new XMLSerializer().serializeToString(svg));
+            ctx.drawImage(img, ir.x, ir.y, ir.w, ir.h);
+        } else {
+            _drawCellText(ctx, cell, R, cs);
+        }
+    }
+    _strokeCellBorders(ctx, W, getComputedStyle(wrapper));
+    ctx.restore();
+    return true;
+}
+
 function _drawLabel(ctx, rows, x, y, alignRight, part = 'both') {
     if (!Array.isArray(rows)) rows = [rows];
     const sc = _pdfScale();
     ctx.save();
     const fs   = state.fontSize;
-    // Match the on-screen .callout-row box exactly: its padding (6px) and border (1px)
-    // are CONSTANT px, not font-proportional, and its line-height is ~1.2 — so the box
-    // is (text + 14) wide and (fs*1.2 + 6) tall. The old fs*0.55 / fs*1.64 approximations
-    // drifted larger as the label size grew, making exported boxes oversized vs the app.
-    const padX = 7;                         // padding-left(6) + border(1)
-    const rowH = Math.round(fs * 1.2) + 6;  // line-height + padding(4) + border(2)
+    const padX = 7;
+    const rowH = Math.round(fs * 1.2) + 6;
     ctx.font = `800 ${fs}px 'Inter', system-ui, sans-serif`;
     ctx.textBaseline = 'middle';
-    // Widest entry sets the box width (measured in local CSS px)
     const bw = rows.reduce((m, r) => Math.max(m, ctx.measureText(r).width), 0) + padX * 2;
     const totalH = rows.length * rowH;
 
-    // Anchor at the callout endpoint, then scale the local CSS-px design to image px
     ctx.translate(x, y);
     ctx.scale(sc, sc);
     const bx = alignRight ? -bw : 0;
     const by = -totalH / 2;
 
-    // 'halo' draws only the white glow (behind the leader line); 'box' draws the
-    // opaque rows on top of the line; 'both' keeps the original single-pass behavior.
     if (part === 'halo' || part === 'both') {
         ctx.shadowColor = 'white'; ctx.shadowBlur = 5;
         ctx.fillStyle = 'white'; ctx.fillRect(bx - 2, by - 2, bw + 4, totalH + 4);
@@ -1974,7 +2060,6 @@ function _drawLabel(ctx, rows, x, y, alignRight, part = 'both') {
     return bw;
 }
 
-/** Draw a note/comment box onto the canvas */
 function _drawCommentBox(ctx, c, cx, cy) {
     const sc = _pdfScale();
     ctx.save();
@@ -1983,14 +2068,15 @@ function _drawCommentBox(ctx, c, cx, cy) {
     ctx.fillStyle = 'white'; ctx.fillRect(0, 0, c.width, c.height);
     ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.strokeRect(0, 0, c.width, c.height);
 
-    // Text — wrap to the box width exactly like the on-screen <textarea>, rather than
-    // horizontally condensing long lines (which made exported notes look squished).
     const fs = c.fontSize || 14;
-    const padX = 10, padTop = 12, lineH = fs * 1.4, maxW = c.width - padX * 2;  // 1.4 line-height, matching the on-screen textarea
+    const padX = 10, padTop = 12, lineH = fs * 1.4, maxW = c.width - padX * 2;
     ctx.fillStyle = '#111';
     ctx.font = `600 ${fs}px 'Inter', system-ui, sans-serif`;
-    ctx.textBaseline = 'top';
-    ctx.beginPath(); ctx.rect(0, 0, c.width, c.height); ctx.clip();   // keep text inside the box
+    // The on-screen textarea has line-height 1.4: glyphs sit centered in
+    // each 1.4*fs line box. Baseline 'middle' at the line-box center
+    // reproduces that; 'top' at the line-box top drew text ~0.2*fs high.
+    ctx.textBaseline = 'middle';
+    ctx.beginPath(); ctx.rect(0, 0, c.width, c.height); ctx.clip();
 
     const fits = t => ctx.measureText(t).width <= maxW;
     const wrapped = [];
@@ -2004,7 +2090,6 @@ function _drawCommentBox(ctx, c, cx, cy) {
         });
         wrapped.push(line.replace(/\s+$/, ''));
     });
-    // Hard-break any single word still wider than the box
     const lines = [];
     wrapped.forEach(ln => {
         while (!fits(ln) && ln.length > 1) {
@@ -2013,16 +2098,65 @@ function _drawCommentBox(ctx, c, cx, cy) {
         }
         lines.push(ln);
     });
-    lines.forEach((line, i) => ctx.fillText(line, padX, padTop + i * lineH));   // no maxWidth → no condensing
+    lines.forEach((line, i) => ctx.fillText(line, padX, padTop + (i + 0.5) * lineH));
     ctx.restore();
 }
 
-/** Draw a highlight markup rectangle onto the canvas (top-left anchored) */
+// Note box drawn from its live DOM wrapper so border, padding and the
+// textarea's wrapping match the on-screen view.
+function _drawCommentFromDom(ctx, c, wrapper) {
+    const zs = _zoomScaleNow(), sc = _pdfScale();
+    const wr = wrapper.getBoundingClientRect();      // top-left = anchor
+    const anchor = { x: wr.left, y: wr.top };
+    const cws = getComputedStyle(wrapper);
+    const W = { x: 0, y: 0, w: wr.width / zs, h: wr.height / zs };
+
+    ctx.save();
+    ctx.translate(c.lng, state.imgHeight - c.lat);
+    ctx.scale(sc, sc);
+    ctx.fillStyle = cws.backgroundColor && cws.backgroundColor !== 'transparent'
+        ? cws.backgroundColor : '#fff';
+    ctx.fillRect(W.x, W.y, W.w, W.h);
+    _strokeCellBorders(ctx, W, cws);
+
+    const ta = wrapper.querySelector('.comment-box-content');
+    if (ta) {
+        const tr  = _refRect(ta, anchor, zs);
+        const tcs = getComputedStyle(ta);
+        const fs  = parseFloat(tcs.fontSize);
+        const lineH = (parseFloat(tcs.lineHeight) || fs * 1.4);
+        const padL = tr.x + (parseFloat(tcs.paddingLeft) || 0);
+        const padT = tr.y + (parseFloat(tcs.paddingTop) || 0);
+        const maxW = tr.w - (parseFloat(tcs.paddingLeft) || 0) - (parseFloat(tcs.paddingRight) || 0);
+
+        ctx.save();
+        ctx.beginPath(); ctx.rect(W.x, W.y, W.w, W.h); ctx.clip();
+        ctx.fillStyle = tcs.color;
+        ctx.font = `${tcs.fontWeight} ${fs}px ${tcs.fontFamily}`;
+        ctx.textBaseline = 'middle';
+        const fits = t => ctx.measureText(t).width <= maxW;
+        const lines = [];
+        (c.text || '').split('\n').forEach(para => {
+            if (para === '') { lines.push(''); return; }
+            let line = '';
+            para.split(/(\s+)/).forEach(tok => {
+                if (fits(line + tok) || line === '') { line += tok; return; }
+                lines.push(line.replace(/\s+$/, '')); line = tok.replace(/^\s+/, '');
+            });
+            let ln = line.replace(/\s+$/, '');
+            while (!fits(ln) && ln.length > 1) {
+                let i = 1; while (i < ln.length && fits(ln.slice(0, i + 1))) i++;
+                lines.push(ln.slice(0, i)); ln = ln.slice(i);
+            }
+            lines.push(ln);
+        });
+        lines.forEach((line, i) => ctx.fillText(line, padL, padT + (i + 0.5) * lineH));
+        ctx.restore();
+    }
+    ctx.restore();
+}
+
 function _drawHighlightCanvas(ctx, h) {
-    // h.width/h.height are already image-pixel units, and the canvas IS the image,
-    // so the rectangle is drawn at its stored size with no _pdfScale() applied
-    // (position is in image px too). This keeps highlights identical to the app at
-    // any orientation / referenceZoom.
     ctx.save();
     ctx.translate(h.lng, state.imgHeight - h.lat);
     ctx.globalAlpha = h.opacity;
@@ -2031,17 +2165,14 @@ function _drawHighlightCanvas(ctx, h) {
     ctx.restore();
 }
 
-/** Draw a standalone COC label box (stacked white rows, top-left anchored) */
 function _drawCocBoxCanvas(ctx, b) {
     const rows = b.cocs || [];
     if (!rows.length) return;
     const sc = _pdfScale();
     ctx.save();
     const fs   = state.fontSize;
-    // Same constant box model as _drawLabel so a standalone COC box exports at the
-    // identical size it shows on screen (padding/border are constant px, not fs-scaled).
-    const padX = 7;                         // padding-left(6) + border(1)
-    const rowH = Math.round(fs * 1.2) + 6;  // line-height + padding(4) + border(2)
+    const padX = 7;
+    const rowH = Math.round(fs * 1.2) + 6;
     ctx.font = `800 ${fs}px 'Inter', system-ui, sans-serif`;
     ctx.textBaseline = 'middle';
     const bw = rows.reduce((m, r) => Math.max(m, ctx.measureText(r).width), 0) + padX * 2;
@@ -2078,83 +2209,62 @@ async function generatePDF() {
         const { jsPDF } = window.jspdf;
         const fdepId = document.getElementById('fdep-id').value.trim() || 'N/A';
 
-        // ── Step 1: Composite all layers onto a canvas at full image resolution ──
         const canvas = document.createElement('canvas');
         canvas.width  = state.imgWidth;
         canvas.height = state.imgHeight;
         const ctx = canvas.getContext('2d');
 
-        // Base map
         ctx.drawImage(await _loadImg(state.imageUri), 0, 0);
-
-        // Coordinate helper — Leaflet CRS.Simple has lat=0 at bottom,
-        // so image-canvas y = imgHeight - lat, x = lng.
         const toPx = (lat, lng) => ({ x: lng, y: state.imgHeight - lat });
+        const sc = _pdfScale();
 
-        // ── Draw comment boxes so markers paint on top ──
-        for (const c of state.comments) {
-            const { x: cx, y: cy } = toPx(c.lat, c.lng);
-            _drawCommentBox(ctx, c, cx, cy);
+        // The export mirrors the on-screen layout by reading the live DOM
+        // rectangles for every annotation, so PDF placement matches the view
+        // exactly regardless of the map's zoom at export time. Stacking order
+        // matches the panes on screen: points/labels < notes < COC boxes <
+        // legend/tally/info < highlights.
+
+        // Points, callout leaders and label stacks, from their live wrappers.
+        const ptWrappers = [...document.querySelectorAll('.custom-marker-wrapper')];
+        for (const pt of state.points) {
+            const wrapper = ptWrappers.find(w => w._pt === pt);
+            if (wrapper) {
+                await _drawPointFromDom(ctx, pt, wrapper);
+            } else {
+                // Fallback: marker not yet in DOM — draw the bare icon.
+                const { x: px, y: py } = toPx(pt.lat, pt.lng);
+                const s = pt.size * sc;
+                const svgImg = await _loadSvg((iconGenerators[pt.icon] || iconGenerators.well_quad)(getColor(pt.color)));
+                ctx.drawImage(svgImg, px - s / 2, py - s / 2, s, s);
+            }
         }
 
-        // ── Draw standalone COC label boxes (hidden when "Hide COCs on Map") ──
+        for (const c of state.comments) {
+            const wrapper = document.querySelector('.comment-box-wrapper[data-cid="' + c._cid + '"]');
+            if (wrapper) {
+                _drawCommentFromDom(ctx, c, wrapper);
+            } else {
+                const { x: cx, y: cy } = toPx(c.lat, c.lng);
+                _drawCommentBox(ctx, c, cx, cy);
+            }
+        }
+
         if (!state.hideCocs) {
             for (const b of (state.cocBoxes || [])) {
-                _drawCocBoxCanvas(ctx, b);
+                const stack = _cocDomFor(b);
+                if (stack) _drawCocBoxFromDom(ctx, b, stack);
+                else       _drawCocBoxCanvas(ctx, b);
             }
         }
 
-        // ── Draw each point marker + callout AFTER notes ──
-        const sc = _pdfScale();
-        for (const pt of state.points) {
-            const { x: px, y: py } = toPx(pt.lat, pt.lng);
-            const s = pt.size * sc;                       // icon size scales with the map
+        await _drawOverlayFromDom(ctx, _legendMarker);
+        await _drawOverlayFromDom(ctx, _tallyMarker);
+        await _drawOverlayFromDom(ctx, _infoMarker);
 
-            // Callout offset is a CSS-px value on screen → convert to image px
-            const { dx, dy } = pt.callout;
-            const ex = px + dx * sc, ey = py + dy * sc;   // box near-edge anchor
-            const rows = [pt.id, ...(state.hideCocs ? [] : (pt.cocs || []))].filter(r => r != null && r !== '');
-            const svgStr = (iconGenerators[pt.icon] || iconGenerators.well_quad)(getColor(pt.color));
-            const svgImg = await _loadSvg(svgStr);
-
-            if (!rows.length) {
-                // Unlabeled point — just the marker icon, no leader/box.
-                ctx.drawImage(svgImg, px - s / 2, py - s / 2, s, s);
-                continue;
-            }
-
-            // 1) White halo FIRST, so the leader line paints over it (kills the gap)
-            const bw = _drawLabel(ctx, rows, ex, ey, dx < 0, 'halo');
-
-            // 2) Leader terminates at the CENTER of the box; the opaque box (drawn
-            //    last) covers the inner half, so the line emerges flush from the border
-            const cxEnd = ex + (dx < 0 ? -1 : 1) * (bw / 2) * sc;
-            ctx.save();
-            ctx.shadowColor = 'white'; ctx.shadowBlur = 3 * sc;
-            ctx.strokeStyle = '#000'; ctx.lineWidth = 2 * sc;
-            ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(cxEnd, ey); ctx.stroke();
-            ctx.restore();
-
-            // 3) SVG marker icon over the line near the point
-            ctx.drawImage(svgImg, px - s / 2, py - s / 2, s, s);
-
-            // 4) Opaque label box (fill + borders + text) on top of the line
-            _drawLabel(ctx, rows, ex, ey, dx < 0, 'box');
-        }
-
-        // ── Draw legend and tally table ──
-        await _drawLegendOnCanvas(ctx);
-        _drawTallyOnCanvas(ctx);
-
-        // ── Draw info box (FDEP ID + figure label) on canvas ──
-        _drawInfoBoxOnCanvas(ctx);
-
-        // ── Draw highlight markups LAST so they sit on top of everything ──
         for (const h of (state.highlights || [])) {
             _drawHighlightCanvas(ctx, h);
         }
 
-        // ── Step 2: Create jsPDF at exact original page dimensions ──
         const pageW = state.origPdfWidth  || state.imgWidth  * 0.75;
         const pageH = state.origPdfHeight || state.imgHeight * 0.75;
 
@@ -2164,7 +2274,6 @@ async function generatePDF() {
             format: [pageW, pageH]
         });
 
-        // Full-bleed map image — fills the page exactly
         doc.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, pageW, pageH, '', 'FAST');
 
         const figLabel = state.figureLabel || 'Figure 1';
@@ -2175,23 +2284,15 @@ async function generatePDF() {
     } finally { hideLoading(); }
 }
 
-// ═══════════════════════════════════════════════════════════════
-// EXPORT: SAVE SESSION AS SELF-CONTAINED HTML
-// Replaces the state script in the captured template and
-// triggers a download of a fully working copy of the app.
-// ═══════════════════════════════════════════════════════════════
 function exportApp() {
     showLoading('Saving session…');
     try {
         state.fdepId = document.getElementById('fdep-id').value.trim();
-
-        // Replace just the state declaration; everything else is preserved from template
         const stateStr = `var state = ${JSON.stringify(state)};`;
         const exported = _templateHtml.replace(
             /var state = \{[\s\S]*?\};/,
             stateStr
         );
-
         const blob = new Blob([exported], { type: 'text/html;charset=utf-8' });
         const a    = document.createElement('a');
         a.download = `site-mapper-${state.fdepId || 'session'}-${new Date().toISOString().slice(0,10)}.html`;
@@ -2203,20 +2304,13 @@ function exportApp() {
     } finally { hideLoading(); }
 }
 
-// ═══════════════════════════════════════════════════════════════
-// COC PANEL
-// ═══════════════════════════════════════════════════════════════
 const COC_LIST = [
     'BTEX+MTBE','PAH','TRPH','IPB & TMBs','Lead',
     'Arsenic','EDB','VOH','Table C','Table D'
 ];
 
 function _cocId(name) { return 'coc-' + name.replace(/[^a-z0-9]/gi, '_'); }
-
-function toggleCocPanel(show) {
-    document.getElementById('coc-panel').style.display = show ? 'block' : 'none';
-}
-
+function toggleCocPanel(show) { document.getElementById('coc-panel').style.display = show ? 'block' : 'none'; }
 function getSelectedCocs() {
     if (!document.getElementById('coc-toggle').checked) return [];
     const builtin = COC_LIST.filter(c => {
@@ -2226,7 +2320,6 @@ function getSelectedCocs() {
     const custom = (state.customCocs || [])
         .filter(c => c.checked && (c.name || '').trim())
         .map(c => c.name.trim());
-    // Dedupe (built-ins first, then customs) while preserving order
     const seen = new Set();
     return [...builtin, ...custom].filter(n => {
         if (seen.has(n)) return false;
@@ -2234,9 +2327,6 @@ function getSelectedCocs() {
     });
 }
 
-// ─── Custom (user-typed) COCs ───────────────────────────────────
-// Combined, de-duplicated COC universe used to order the totals table:
-// built-in COCs first (in defined order), then any custom names.
 function _allCocOrder() {
     const customs = (state.customCocs || [])
         .map(c => (c.name || '').trim()).filter(Boolean);
@@ -2270,7 +2360,6 @@ function addCustomCoc() {
     if (!Array.isArray(state.customCocs)) state.customCocs = [];
     state.customCocs.push({ name: '', checked: false });
     renderCustomCocs();
-    // Focus the newly added text input
     setTimeout(() => {
         const inputs = document.querySelectorAll('#custom-coc-list input[type="text"]');
         const last = inputs[inputs.length - 1];
@@ -2278,7 +2367,6 @@ function addCustomCoc() {
     }, 0);
 }
 
-// Update state on input WITHOUT re-rendering (keeps focus / caret in the field)
 function setCustomCocName(idx, val)    { if (state.customCocs[idx]) state.customCocs[idx].name = val; }
 function setCustomCocChecked(idx, chk) { if (state.customCocs[idx]) state.customCocs[idx].checked = chk; }
 function removeCustomCoc(idx)          { state.customCocs.splice(idx, 1); renderCustomCocs(); }
@@ -2291,25 +2379,18 @@ function initCocList() {
         label.innerHTML = `<input type="checkbox" id="${_cocId(coc)}" style="width:auto;padding:0;margin:0;cursor:pointer;"> ${escapeHtml(coc)}`;
         container.appendChild(label);
     });
-    // Remove border from last item
     if (container.lastChild) container.lastChild.style.borderBottom = 'none';
 }
-
-// ═══════════════════════════════════════════════════════════════
-// OVERLAY HELPERS
-// ═══════════════════════════════════════════════════════════════
 
 function getUsedCocs(pts) {
     const used = new Set();
     pts.forEach(p => (p.cocs || []).forEach(c => used.add(c)));
     const order   = _allCocOrder();
-    const ordered = order.filter(c => used.has(c));            // built-ins then customs, in order
-    const extra   = [...used].filter(c => !order.includes(c)); // e.g. a custom name later removed
+    const ordered = order.filter(c => used.has(c));
+    const extra   = [...used].filter(c => !order.includes(c));
     return [...ordered, ...extra];
 }
 
-/** Rows for the COC totals table: plotted points (by their ID) plus each
- *  standalone COC label, which is tallied under the ID "Other". */
 function getTallyEntries() {
     const pointEntries = state.points
         .filter(p => (p.cocs || []).length > 0)
@@ -2330,25 +2411,17 @@ function getUsedIconCombos(pts) {
 }
 
 function getLegendKey(icon, color) { return icon + '__' + color; }
-
 function getDefaultLabel(icon) {
     if (isTriangleIcon(icon)) return 'Proposed Soil Boring';
     if (isDeepWellIcon(icon)) return 'Proposed Deep Well Location';
     return 'Proposed Well Location';
 }
-
-/** Convert fractional image position (rx=0–1 left, ry=0–1 top) to Leaflet lat/lng. */
 function _defaultLatLng(rx, ry) {
     return { lat: state.imgHeight * (1 - ry), lng: state.imgWidth * rx };
 }
-
-/** Block click/dblclick from reaching the map (prevents accidental point plots)
- *  without stopping mousedown — Leaflet's drag needs mousedown to propagate. */
 function _blockOverlayClicks(wrapper) {
     L.DomEvent.on(wrapper, 'click dblclick contextmenu', L.DomEvent.stopPropagation);
 }
-
-// ─── Tally Table ────────────────────────────────────────────────
 
 function _buildTallyHtml(pts, usedCocs) {
     let t = '<table class="overlay-table"><thead><tr>';
@@ -2384,7 +2457,6 @@ function renderTallyTable() {
     const ll   = state.tallyLatLng || _defaultLatLng(0.65, 0.92);
 
     if (_tallyMarker) {
-        // Update content via innerHTML so Leaflet's drag binding on the icon element is preserved
         const el = _tallyMarker.getElement();
         if (el) el.innerHTML = html;
         if (state.tallyLatLng) _tallyMarker.setLatLng([state.tallyLatLng.lat, state.tallyLatLng.lng]);
@@ -2414,7 +2486,6 @@ function renderLegend() {
         return;
     }
 
-    // Don't clobber an active label edit
     if (_legendMarker) {
         const el = _legendMarker.getElement();
         if (el && el.contains(document.activeElement)) return;
@@ -2462,7 +2533,6 @@ function renderLegend() {
         if (!el) return;
         const wrapper = el.querySelector('.overlay-wrapper');
         if (wrapper) _blockOverlayClicks(wrapper);
-        // Editable label cells: stop mousedown so drag doesn't start while editing
         el.querySelectorAll('[data-legend-key]').forEach(cell => {
             cell.addEventListener('mousedown', e => e.stopPropagation());
             cell.addEventListener('blur', () => {
@@ -2472,29 +2542,10 @@ function renderLegend() {
     }, 0);
 }
 
-// ─── Tally toggle ────────────────────────────────────────────────
-
-function toggleHideTally(hide) {
-    state.showTally = !hide;
-    renderTallyTable();
-}
-
-function toggleHideCocs(hide) {
-    state.hideCocs = hide;
-    renderAll();   // re-renders all point callouts to show/hide COC rows
-}
-
-function toggleHideInfo(hide) {
-    state.hideInfo = hide;
-    renderInfoOverlay();   // adds or removes the FDEP ID / Figure box
-}
-
-function toggleHideLegend(hide) {
-    state.hideLegend = hide;
-    renderLegend();        // adds or removes the legend overlay
-}
-
-// ─── Info overlay (FDEP + editable Figure label) ────────────────
+function toggleHideTally(hide) { state.showTally = !hide; renderTallyTable(); }
+function toggleHideCocs(hide) { state.hideCocs = hide; renderAll(); }
+function toggleHideInfo(hide) { state.hideInfo = hide; renderInfoOverlay(); }
+function toggleHideLegend(hide) { state.hideLegend = hide; renderLegend(); }
 
 function renderInfoOverlay() {
     if (!state.imageUri || state.hideInfo) {
@@ -2505,7 +2556,6 @@ function renderInfoOverlay() {
     const fdepId   = document.getElementById('fdep-id').value.trim() || 'N/A';
     const figLabel = state.figureLabel || 'Figure 1';
 
-    // Smart-update: refresh text only — preserves drag binding on the marker element
     if (_infoMarker) {
         const el = _infoMarker.getElement();
         if (el) {
@@ -2522,7 +2572,6 @@ function renderInfoOverlay() {
         return;
     }
 
-    // First appearance: create draggable marker
     const ll   = state.infoLatLng || _defaultLatLng(0.01, 0.03);
     const empty = !document.getElementById('fdep-id').value.trim();
     const fdepBg   = empty ? '#fecaca' : 'white';
@@ -2559,7 +2608,6 @@ function renderInfoOverlay() {
         if (wrapper) _blockOverlayClicks(wrapper);
         const figEl = el.querySelector('[data-fig-label]');
         if (figEl) {
-            // Stop mousedown on the editable cell so drag doesn't start while editing
             figEl.addEventListener('mousedown', e => e.stopPropagation());
             figEl.addEventListener('input', () => {
                 state.figureLabel = figEl.textContent.trim() || 'Figure 1';
@@ -2567,10 +2615,6 @@ function renderInfoOverlay() {
         }
     }, 0);
 }
-
-// ═══════════════════════════════════════════════════════════════
-// CANVAS HELPERS FOR PDF — tally + legend
-// ═══════════════════════════════════════════════════════════════
 
 function _drawInfoBoxOnCanvas(ctx) {
     if (state.hideInfo) return;
@@ -2590,13 +2634,14 @@ function _drawInfoBoxOnCanvas(ctx) {
     const boxW = Math.max(ctx.measureText(fdepText).width, ctx.measureText(figLabel).width) + padX * 2;
     const boxH = rowH * 2;
 
-    // Anchor (top-left) in image px; clamp using the scaled footprint
     let bx, by;
     if (state.infoLatLng) {
         bx = state.infoLatLng.lng;
         by = state.imgHeight - state.infoLatLng.lat;
     } else {
-        bx = 10; by = 8;
+        // MATCH FIX: Set fallback to exactly match the HTML layout defaults
+        bx = state.imgWidth * 0.01;
+        by = state.imgHeight * 0.03;
     }
     bx = Math.max(0, Math.min(state.imgWidth  - boxW * sc, bx));
     by = Math.max(0, Math.min(state.imgHeight - boxH * sc, by));
@@ -2632,23 +2677,22 @@ function _drawTallyOnCanvas(ctx) {
     const rowH = Math.round(fs * 2.0);
     const YELLOW = '#fef08a';
 
-    // Measure column widths in local (CSS-px) units
     const mw = t => ctx.measureText(t).width + pad * 2;
     const col0W = Math.max(mw('ID'), mw('Total'), ...pts.map(p => mw(p.id)));
     const colWs  = usedCocs.length ? usedCocs.map(c => Math.max(mw(c), 28)) : [];
     const tableW = col0W + colWs.reduce((a, b) => a + b, 0);
     const dataRows = pts.length;
-    const totalRows = 1 + dataRows + 1; // header + data + total
+    const totalRows = 1 + dataRows + 1;
     const tableH = rowH * totalRows;
 
-    // Anchor (top-left) in image px; clamp using the scaled footprint
     let ax, ay;
     if (state.tallyLatLng) {
         ax = state.tallyLatLng.lng;
         ay = state.imgHeight - state.tallyLatLng.lat;
     } else {
-        ax = state.imgWidth  - tableW * sc - 20;
-        ay = state.imgHeight - tableH * sc - 20;
+        // MATCH FIX: Set fallback to exactly match the HTML layout defaults
+        ax = state.imgWidth * 0.65;
+        ay = state.imgHeight * 0.92;
     }
     ax = Math.max(0, Math.min(state.imgWidth  - tableW * sc,  ax));
     ay = Math.max(0, Math.min(state.imgHeight - tableH * sc,  ay));
@@ -2687,7 +2731,6 @@ function _drawTallyOnCanvas(ctx) {
     pts.forEach((pt, i) => drawRow(rowH * (i + 1), pt.id, pt.cocs || [], false, false));
     drawRow(rowH * (dataRows + 1), 'Total', null, false, true);
 
-    // Grid lines
     ctx.strokeStyle = '#334155'; ctx.lineWidth = 1;
     ctx.strokeRect(0, 0, tableW, tableH);
     for (let r = 1; r < totalRows; r++) {
@@ -2717,7 +2760,6 @@ async function _drawLegendOnCanvas(ctx) {
     const titleH  = Math.round(fs * 2.0);
     const iconColW = iconSz + pad * 2;
 
-    // Measure label column width (local CSS-px units)
     ctx.font = `${fs}px Arial, sans-serif`;
     ctx.textBaseline = 'middle';
     const labelW = combos.reduce((m, { icon, color }) => {
@@ -2728,24 +2770,25 @@ async function _drawLegendOnCanvas(ctx) {
     const tableW = iconColW + labelW;
     const tableH = titleH + rowH * combos.length;
 
-    // Anchor (top-left) in image px; clamp using the scaled footprint
     let lx, ly;
     if (state.legendLatLng) {
         lx = state.legendLatLng.lng;
         ly = state.imgHeight - state.legendLatLng.lat;
-    } else { lx = state.imgWidth * 0.01; ly = state.imgHeight * 0.15; }
+    } else { 
+        // MATCH FIX: Set fallback to exactly match the HTML layout defaults
+        lx = state.imgWidth * 0.01; 
+        ly = state.imgHeight * 0.20; 
+    }
     lx = Math.max(0, Math.min(state.imgWidth  - tableW * sc,  lx));
     ly = Math.max(0, Math.min(state.imgHeight - tableH * sc,  ly));
 
     ctx.translate(lx, ly);
     ctx.scale(sc, sc);
 
-    // Outer box (local coordinates)
     ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, tableW, tableH);
     ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.5;
     ctx.strokeRect(0, 0, tableW, tableH);
 
-    // "Legend" title
     ctx.font = `bold ${Math.round(fs * 1.1)}px Arial, sans-serif`;
     ctx.fillStyle = '#000'; ctx.textAlign = 'center';
     ctx.fillText('Legend', tableW / 2, titleH / 2);
@@ -2753,7 +2796,6 @@ async function _drawLegendOnCanvas(ctx) {
     ctx.strokeStyle = '#334155'; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(0, titleH); ctx.lineTo(tableW, titleH); ctx.stroke();
 
-    // Icon + label rows
     for (let i = 0; i < combos.length; i++) {
         const { icon, color } = combos[i];
         const ry    = titleH + i * rowH;
@@ -2767,16 +2809,13 @@ async function _drawLegendOnCanvas(ctx) {
             ctx.strokeStyle = '#334155'; ctx.lineWidth = 0.5;
             ctx.beginPath(); ctx.moveTo(0, ry); ctx.lineTo(tableW, ry); ctx.stroke();
         }
-        // Icon cell
         const svgImg = await _loadSvg((iconGenerators[icon] || iconGenerators.well_quad)(getColor(color)));
         ctx.drawImage(svgImg, pad, ry + (rowH - iconSz) / 2, iconSz, iconSz);
 
-        // Label
         ctx.font = `${fs}px Arial, sans-serif`;
         ctx.fillStyle = '#000';
         ctx.fillText(label, iconColW + pad, ry + rowH / 2);
     }
-    // Vertical divider between icon and label cols
     ctx.strokeStyle = '#334155'; ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(iconColW, titleH);
@@ -2785,17 +2824,13 @@ async function _drawLegendOnCanvas(ctx) {
 
     ctx.restore();
 }
-// ═══════════════════════════════════════════════════════════════
-// INITIALISATION
-// ═══════════════════════════════════════════════════════════════
+
 updateIconPreviews();
 initCocList();
-// Custom COCs: ensure the array exists and always show at least one empty row to type in
 if (!Array.isArray(state.customCocs)) state.customCocs = [];
 if (state.customCocs.length === 0) state.customCocs.push({ name: '', checked: false });
 renderCustomCocs();
 
-// Keep FDEP display in sync as the user types; toggle red when empty
 document.getElementById('fdep-id').addEventListener('input', function() {
     if (_infoMarker) {
         const el     = _infoMarker.getElement();
@@ -2812,7 +2847,6 @@ document.getElementById('fdep-id').addEventListener('input', function() {
 
 // Restore a previously saved session
 if (state.imageUri) {
-    // Backfill arrays for sessions saved before these features existed
     if (!Array.isArray(state.highlights)) state.highlights = [];
     if (!Array.isArray(state.cocBoxes))   state.cocBoxes   = [];
     (state.comments || []).forEach(c => { if (c.fontSize == null) c.fontSize = 14; });
@@ -2826,12 +2860,11 @@ if (state.imageUri) {
     document.getElementById('hide-info-toggle').checked   = (state.hideInfo === true);
     document.getElementById('hide-legend-toggle').checked = (state.hideLegend === true);
     if (state.fontSize) {
-        document.getElementById('label-font-size').value = state.fontSize;
-        document.getElementById('font-size-val').textContent = state.fontSize;
-        document.documentElement.style.setProperty('--label-fs', state.fontSize + 'px');
-    }    document.getElementById('img-status').textContent = '✓ Session restored.';
+        updateFontSize(state.fontSize);
+    }
+    document.getElementById('img-status').textContent = '✓ Session restored.';
     document.getElementById('map-placeholder').style.display = 'none';
-    loadMap(); // also calls renderAll()
+    loadMap();
 }
 </script>
 </body>
