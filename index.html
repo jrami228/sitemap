@@ -150,12 +150,15 @@
             display: none;
             position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
             background: rgba(15, 23, 42, 0.95); backdrop-filter: blur(8px);
-            padding: 6px 9px; border-radius: 12px; gap: 6px;
-            align-items: center; z-index: 1450; box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+            padding: 6px 9px; border-radius: 12px;
+            z-index: 1450; box-shadow: 0 8px 24px rgba(0,0,0,0.35);
             border: 1px solid rgba(255,255,255,0.14); max-width: calc(100% - 24px);
-            flex-wrap: wrap; justify-content: center;
+            flex-direction: column; gap: 6px; align-items: center;
         }
         #floating-toolbar.visible { display: flex; }
+        .ft-row {
+            display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center;
+        }
         .ft-btn {
             background: transparent; color: #e2e8f0; border: 1px solid transparent;
             padding: 6px 10px; border-radius: 8px; font-size: 0.76rem; font-weight: 600;
@@ -718,36 +721,40 @@
 
         <!-- Floating Quick Toolbar (Shown ONLY after map is loaded) -->
         <div id="floating-toolbar">
-            <button class="ft-btn active" id="ft-MW" onclick="applyQuickPreset('MW')" title="Monitoring Well (Key: 1)">● MW</button>
-            <button class="ft-btn" id="ft-SB" onclick="applyQuickPreset('SB')" title="Soil Boring (Key: 2)">▲ SB</button>
-            <button class="ft-btn" id="ft-DW" onclick="applyQuickPreset('DW')" title="Deep Well (Key: 3)">◎ DW</button>
-            <button class="ft-btn" id="ft-PAN" onclick="setPanMode(true)" title="Pan / Edit without plotting (Key: V)">✋ Pan</button>
-            <div class="ft-sep"></div>
-            <label class="ft-next-wrap" title="Click to edit next Point ID">
-                <span>Next:</span>
-                <input type="text" id="ft-next-input" class="ft-next-input" value="MW-1" onkeydown="if(event.key==='Enter'){this.blur();}">
-            </label>
-            <button type="button" class="ft-style-btn" id="ft-style-btn" onclick="toggleNextStylePopover(event)" title="Change next icon color & shape">
-                <span id="ft-next-icon-preview" style="width:18px;height:18px;display:inline-flex;"></span>
-                <span style="font-size:0.65rem;color:#334155;">▾</span>
-            </button>
-            <div class="ft-sep"></div>
-            <button type="button" class="ft-btn" id="ft-size-btn" onclick="toggleEditSizePopover(event)" title="Resize all icons & labels">Edit Size ▾</button>
-            <button type="button" class="ft-btn" onclick="addCommentBox()" title="Add Textbox / Note (Key: T)">+ Textbox</button>
-            <div class="ft-hl-group">
-                <button type="button" class="ft-btn" id="highlight-btn" onclick="toggleHighlightDraw()" title="Draw Highlight Box (Key: H)">Highlight</button>
-                <select id="hl-color" class="ft-hl-color" onchange="updateHlPreview()" title="Highlight Color">
-                    <option value="#fde047">Yellow</option>
-                    <option value="#86efac">Green</option>
-                    <option value="#f9a8d4">Pink</option>
-                    <option value="#93c5fd">Blue</option>
-                    <option value="#fdba74">Orange</option>
-                </select>
+            <div class="ft-row">
+                <button class="ft-btn active" id="ft-MW" onclick="applyQuickPreset('MW')" title="Monitoring Well (Key: 1)">● MW</button>
+                <button class="ft-btn" id="ft-SB" onclick="applyQuickPreset('SB')" title="Soil Boring (Key: 2)">▲ SB</button>
+                <button class="ft-btn" id="ft-DW" onclick="applyQuickPreset('DW')" title="Deep Well (Key: 3)">◎ DW</button>
+                <button class="ft-btn" id="ft-PAN" onclick="setPanMode(true)" title="Pan / Edit without plotting (Key: V)">✋ Pan</button>
+                <div class="ft-sep"></div>
+                <label class="ft-next-wrap" title="Click to edit next Point ID">
+                    <span>Next:</span>
+                    <input type="text" id="ft-next-input" class="ft-next-input" value="MW-1" onkeydown="if(event.key==='Enter'){this.blur();}">
+                </label>
+                <button type="button" class="ft-style-btn" id="ft-style-btn" onclick="toggleNextStylePopover(event)" title="Change next icon color & shape">
+                    <span id="ft-next-icon-preview" style="width:18px;height:18px;display:inline-flex;"></span>
+                    <span style="font-size:0.65rem;color:#334155;">▾</span>
+                </button>
+                <div class="ft-sep"></div>
+                <button type="button" class="ft-btn" onclick="addCommentBox()" title="Add Textbox / Note (Key: T)">+ Textbox</button>
+                <button type="button" class="ft-btn" onclick="rotateMap()" title="Rotate Map 90° CW">↻ Rotate</button>
+                <div class="ft-sep"></div>
+                <button type="button" class="ft-btn" onclick="undo()" title="Undo (Ctrl+Z)">↶</button>
+                <button type="button" class="ft-btn" onclick="redo()" title="Redo (Ctrl+Y)">↷</button>
             </div>
-            <button type="button" class="ft-btn" onclick="rotateMap()" title="Rotate Map 90° CW">↻ Rotate</button>
-            <div class="ft-sep"></div>
-            <button type="button" class="ft-btn" onclick="undo()" title="Undo (Ctrl+Z)">↶</button>
-            <button type="button" class="ft-btn" onclick="redo()" title="Redo (Ctrl+Y)">↷</button>
+            <div class="ft-row">
+                <button type="button" class="ft-btn" id="ft-size-btn" onclick="toggleEditSizePopover(event)" title="Resize all icons & labels">Edit Size ▾</button>
+                <div class="ft-hl-group">
+                    <button type="button" class="ft-btn" id="highlight-btn" onclick="toggleHighlightDraw()" title="Draw Highlight Box (Key: H)">Highlight</button>
+                    <select id="hl-color" class="ft-hl-color" onchange="updateHlPreview()" title="Highlight Color">
+                        <option value="#fde047">Yellow</option>
+                        <option value="#86efac">Green</option>
+                        <option value="#f9a8d4">Pink</option>
+                        <option value="#93c5fd">Blue</option>
+                        <option value="#fdba74">Orange</option>
+                    </select>
+                </div>
+            </div>
         </div>
 
         <div id="mode-banner">
@@ -3066,9 +3073,13 @@ function scheduleAutosave(immediate = false) {
     else _autosaveTimer = setTimeout(runSave, 450);
 }
 
+let _skipAutosaveOnUnload = false;
 async function startNewMapSession() {
     if (state.imageUri && !confirm('Start a new map? This clears your current autosaved map and markups.')) return;
+    _skipAutosaveOnUnload = true;
     await _clearAutosaveDb();
+    // Also clear in-memory so beforeunload cannot re-save
+    state.imageUri = null;
     window.location.reload();
 }
 
@@ -3166,6 +3177,7 @@ document.getElementById('fdep-id').addEventListener('input', function() {
 })();
 
 window.addEventListener('beforeunload', () => {
+    if (_skipAutosaveOnUnload) return;
     if (state.imageUri && !_isRestoringSession) {
         try {
             _writeAutosaveToDb(captureFullSessionSnapshot());
