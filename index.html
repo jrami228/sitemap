@@ -18,7 +18,7 @@
             --danger: #dc2626;
             --border: #e2e8f0;
             --muted: #64748b;
-            --sidebar-width: 325px;
+            --sidebar-width: 310px;
             --zoom-scale: 1;
             --label-fs: 11px;
         }
@@ -45,7 +45,7 @@
         @media (max-width: 768px) {
             #app { flex-direction: column; }
             #sidebar {
-                width: 100%; height: 76dvh; position: fixed; bottom: 0; left: 0;
+                width: 100%; height: 74dvh; position: fixed; bottom: 0; left: 0;
                 border-right: none; border-top: 1px solid #cbd5e1;
                 border-radius: 20px 20px 0 0; box-shadow: 0 -10px 30px rgba(0,0,0,0.2);
                 transform: translateY(0);
@@ -60,8 +60,16 @@
 
         .header {
             background: var(--primary); color: white;
-            padding: 14px 16px; display: flex; justify-content: space-between; align-items: center;
+            padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; gap: 8px;
         }
+        .autosave-badge {
+            font-size: 0.66rem; font-weight: 700; padding: 3px 8px; border-radius: 999px;
+            background: rgba(255,255,255,0.1); color: #94a3b8; white-space: nowrap;
+            display: inline-flex; align-items: center; gap: 5px;
+        }
+        .autosave-badge.saving { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
+        .autosave-badge.saved  { background: rgba(5, 150, 105, 0.25); color: #6ee7b7; }
+        .autosave-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
         .header h1 { margin: 0; font-size: 1.02rem; font-weight: 700; letter-spacing: -0.01em; }
         .header-sub { font-size: 0.7rem; color: #94a3b8; margin-top: 2px; }
 
@@ -98,15 +106,6 @@
         .btn-toggle.active { background: var(--accent); color: #fff; border-color: var(--accent); }
         .btn-eraser.active { background: var(--warning); color: #fff; border-color: var(--warning); }
 
-        /* Dropzone in Sidebar */
-        .dropzone-box {
-            border: 1.5px dashed #94a3b8; border-radius: 10px; padding: 12px 10px;
-            text-align: center; background: #f8fafc; cursor: pointer; transition: all 0.15s;
-        }
-        .dropzone-box:hover, .dropzone-box.drag-over { border-color: var(--accent); background: #eff6ff; }
-        .dropzone-title { font-size: 0.8rem; font-weight: 700; color: #1e293b; margin-top: 4px; }
-        .dropzone-sub { font-size: 0.69rem; color: var(--muted); margin-top: 2px; }
-
         /* Color Swatches */
         .swatch-row { display: flex; gap: 8px; align-items: center; padding: 4px 0; }
         .color-swatch {
@@ -116,45 +115,7 @@
         .color-swatch:hover { transform: scale(1.1); }
         .color-swatch.active { box-shadow: 0 0 0 2.5px var(--accent); transform: scale(1.08); }
 
-        /* Symbol Dropdown */
-        .custom-select-container { position: relative; width: 100%; }
-        .custom-select-trigger {
-            display: flex; align-items: center; gap: 9px; padding: 7px 10px;
-            border: 1px solid #cbd5e1; border-radius: 8px; background: white; cursor: pointer; font-size: 0.85rem;
-        }
-        .custom-select-options {
-            position: absolute; bottom: 100%; left: 0; right: 0; background: white;
-            border: 1px solid #cbd5e1; border-radius: 8px; z-index: 2100; display: none;
-            max-height: 240px; overflow-y: auto; box-shadow: 0 -6px 16px rgba(0,0,0,0.12); margin-bottom: 5px;
-        }
-        .custom-select-options.open { display: block; }
-        .custom-option { display: flex; align-items: center; gap: 10px; padding: 8px 10px; cursor: pointer; font-size: 0.84rem; }
-        .custom-option:hover { background: #f1f5f9; }
-
-        /* Clean Unified Size Control Card */
-        .size-card {
-            background: #f8fafc;
-            border: 1px solid var(--border);
-            border-radius: 10px;
-            padding: 10px 12px;
-            margin-top: 10px;
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-        }
-        .size-control-block { display: flex; flex-direction: column; gap: 5px; }
-        .size-control-top {
-            display: flex; align-items: center; justify-content: space-between;
-            font-size: 0.74rem; font-weight: 700; color: #334155;
-        }
-        .size-val-pill {
-            background: #e2e8f0; color: #0f172a; padding: 1px 7px;
-            border-radius: 99px; font-size: 0.72rem; font-weight: 800;
-        }
-        .size-slider-row { display: flex; align-items: center; gap: 7px; }
-        .size-slider {
-            flex: 1; margin: 0; cursor: pointer; accent-color: var(--accent); height: 5px;
-        }
+        /* Stepper buttons */
         .size-step {
             width: 24px; height: 24px; padding: 0; border: 1px solid #cbd5e1;
             background: #fff; border-radius: 6px; font-size: 0.95rem; font-weight: 800;
@@ -188,10 +149,10 @@
         #floating-toolbar {
             display: none;
             position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
-            background: rgba(15, 23, 42, 0.94); backdrop-filter: blur(8px);
-            padding: 6px 8px; border-radius: 12px; gap: 6px;
+            background: rgba(15, 23, 42, 0.95); backdrop-filter: blur(8px);
+            padding: 6px 9px; border-radius: 12px; gap: 6px;
             align-items: center; z-index: 1450; box-shadow: 0 8px 24px rgba(0,0,0,0.35);
-            border: 1px solid rgba(255,255,255,0.12); max-width: calc(100% - 24px);
+            border: 1px solid rgba(255,255,255,0.14); max-width: calc(100% - 24px);
             flex-wrap: wrap; justify-content: center;
         }
         #floating-toolbar.visible { display: flex; }
@@ -204,11 +165,13 @@
         .ft-btn:hover { background: rgba(255,255,255,0.1); }
         .ft-btn.active { background: var(--accent); color: #fff; border-color: #60a5fa; }
         .ft-sep { width: 1px; height: 20px; background: rgba(255,255,255,0.18); margin: 0 2px; }
+
         .ft-next-wrap {
             display: inline-flex; align-items: center; gap: 4px;
             background: rgba(255,255,255,0.14); padding: 3px 6px 3px 8px;
             border-radius: 6px; font-size: 0.75rem; font-weight: 700; color: #cbd5e1;
             border: 1px solid transparent; transition: border-color 0.15s, background 0.15s;
+            margin: 0;
         }
         .ft-next-wrap:focus-within {
             border-color: #60a5fa;
@@ -219,9 +182,47 @@
             color: #fef08a; font-family: inherit; font-size: 0.75rem; font-weight: 700;
             padding: 1px 3px; border-bottom: 1px dashed rgba(254, 240, 138, 0.45);
         }
-        .ft-next-input:focus {
-            border-bottom-color: #fef08a;
+        .ft-next-input:focus { border-bottom-color: #fef08a; }
+
+        /* Next Icon Style Preview Button (right of Next) */
+        .ft-style-btn {
+            background: rgba(255,255,255,0.95);
+            border: 1.5px solid rgba(255,255,255,0.4);
+            border-radius: 8px;
+            padding: 3px 7px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            transition: transform 0.12s, box-shadow 0.12s;
         }
+        .ft-style-btn:hover { transform: scale(1.04); box-shadow: 0 0 0 2px #60a5fa; }
+        .ft-style-btn.active { box-shadow: 0 0 0 2.5px #60a5fa; }
+
+        /* Expandable Toolbar Popovers (Next Icon Style & Edit Size) */
+        .ft-popover {
+            display: none;
+            position: fixed;
+            z-index: 9200;
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 12px;
+            box-shadow: 0 14px 32px rgba(0,0,0,0.28);
+            padding: 12px 14px;
+            width: 248px;
+        }
+        .ft-popover.open { display: block; }
+        .size-control-block { display: flex; flex-direction: column; gap: 5px; }
+        .size-control-top {
+            display: flex; align-items: center; justify-content: space-between;
+            font-size: 0.74rem; font-weight: 700; color: #334155;
+        }
+        .size-val-pill {
+            background: #e2e8f0; color: #0f172a; padding: 1px 7px;
+            border-radius: 99px; font-size: 0.72rem; font-weight: 800;
+        }
+        .size-slider-row { display: flex; align-items: center; gap: 7px; }
+        .size-slider { flex: 1; margin: 0; cursor: pointer; accent-color: var(--accent); height: 5px; }
 
         /* Active Drawing Mode Banner */
         #mode-banner {
@@ -236,7 +237,7 @@
             border-radius: 999px; padding: 2px 9px; font-size: 0.72rem; cursor: pointer; font-weight: 700;
         }
 
-        /* Interactive Empty State Card */
+        /* Interactive Empty State Card (shown ONLY before map is loaded) */
         #map-placeholder {
             position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
             z-index: 1200; padding: 20px; background: radial-gradient(circle at center, #1e293b 0%, #0f172a 100%);
@@ -294,6 +295,43 @@
             border: 1px solid var(--border); border-radius: 6px; padding: 6px; margin-bottom: 8px;
         }
         .pop-coc-item { display: flex; align-items: center; gap: 5px; font-size: 0.72rem; font-weight: 600; cursor: pointer; color: #334155; }
+
+        /* PDF Page Picker Modal */
+        #pdf-page-modal {
+            display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.78);
+            backdrop-filter: blur(2px); z-index: 10200; align-items: center; justify-content: center; padding: 20px;
+        }
+        #pdf-page-modal.open { display: flex; }
+        .pdf-modal-box {
+            background: #fff; border-radius: 16px; width: 100%; max-width: 720px;
+            max-height: 86dvh; display: flex; flex-direction: column; overflow: hidden;
+            box-shadow: 0 24px 48px rgba(0,0,0,0.35);
+        }
+        .pdf-modal-header {
+            padding: 16px 20px; background: var(--primary); color: #fff;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .pdf-modal-header h3 { margin: 0; font-size: 1rem; }
+        .pdf-modal-sub { font-size: 0.74rem; color: #94a3b8; margin-top: 2px; }
+        .pdf-page-grid {
+            padding: 18px; overflow-y: auto; display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 14px;
+            background: #f8fafc;
+        }
+        .pdf-page-card {
+            background: #fff; border: 2px solid #cbd5e1; border-radius: 10px;
+            padding: 8px; cursor: pointer; text-align: center; transition: all 0.15s;
+            display: flex; flex-direction: column; align-items: center; gap: 6px;
+        }
+        .pdf-page-card:hover {
+            border-color: var(--accent); transform: translateY(-2px);
+            box-shadow: 0 8px 18px rgba(37, 99, 235, 0.18);
+        }
+        .pdf-page-card img {
+            width: 100%; height: 150px; object-fit: contain;
+            background: #f1f5f9; border-radius: 6px; border: 1px solid #e2e8f0;
+        }
+        .pdf-page-num { font-size: 0.78rem; font-weight: 700; color: #1e293b; }
 
         /* FAB for mobile */
         .fab {
@@ -392,9 +430,31 @@
         .highlight-wrapper {
             position: relative; pointer-events: auto; transform: scale(var(--zoom-scale, 1));
             transform-origin: top left; cursor: move; border-radius: 2px;
+            border: 1.5px solid transparent; transition: border-color 0.12s;
         }
-        .highlight-wrapper.erase-mode { cursor: crosshair; }
+        .highlight-wrapper.selected {
+            border-color: var(--danger);
+            box-shadow: 0 0 0 1px rgba(255,255,255,0.8);
+        }
         .highlight-fill { position: absolute; inset: 0; border-radius: 2px; pointer-events: none; }
+        .highlight-delete {
+            position: absolute; top: -13px; right: -13px; width: 24px; height: 24px;
+            background: var(--danger); border-radius: 50%; color: #fff; border: 2px solid #fff;
+            font-size: 15px; line-height: 1; cursor: pointer; display: none;
+            align-items: center; justify-content: center; z-index: 120;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+        }
+        .highlight-wrapper.selected .highlight-delete { display: flex; }
+
+        .ft-hl-group {
+            display: inline-flex; align-items: center; gap: 3px;
+            background: rgba(255,255,255,0.06); padding: 2px 4px; border-radius: 8px;
+        }
+        .ft-hl-color {
+            background: rgba(15, 23, 42, 0.9); color: #e2e8f0;
+            border: 1px solid rgba(255,255,255,0.22); border-radius: 6px;
+            padding: 4px 5px; font-size: 0.72rem; font-weight: 600; width: auto; cursor: pointer;
+        }
 
         .coc-box-stack {
             position: relative; width: max-content; display: flex; flex-direction: column; align-items: stretch;
@@ -473,6 +533,7 @@
 
 <div id="toast-container"></div>
 
+<!-- Clear All Confirmation Modal -->
 <div id="modal-overlay">
     <div class="modal-box">
         <h3 style="margin:0 0 8px;">Clear All Markups?</h3>
@@ -480,6 +541,63 @@
         <div class="modal-buttons">
             <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
             <button class="btn btn-pdf" onclick="confirmClear()">Clear All</button>
+        </div>
+    </div>
+</div>
+
+<!-- Multi-Page PDF Selection Modal -->
+<div id="pdf-page-modal">
+    <div class="pdf-modal-box">
+        <div class="pdf-modal-header">
+            <div>
+                <h3>Select PDF Page</h3>
+                <div class="pdf-modal-sub" id="pdf-modal-subtitle">Choose which page to use as your base map</div>
+            </div>
+            <button class="btn btn-outline btn-sm" style="width:auto;background:rgba(255,255,255,0.12);border-color:rgba(255,255,255,0.25);color:#fff;" onclick="closePdfPageModal()">Cancel</button>
+        </div>
+        <div id="pdf-page-grid" class="pdf-page-grid"></div>
+    </div>
+</div>
+
+<!-- Toolbar Popover: Next Icon Color & Shape -->
+<div id="next-style-popover" class="ft-popover" onclick="event.stopPropagation()" onmousedown="event.stopPropagation()">
+    <div class="pop-header">
+        <span class="pop-title">Next Icon Color &amp; Shape</span>
+        <button class="pop-close" onclick="closeToolbarPopovers()" title="Close">✕</button>
+    </div>
+    <div class="pe-label">Color</div>
+    <div id="main-color-swatches" class="swatch-row" style="margin-bottom:10px;"></div>
+    <input type="hidden" id="p-color" value="red">
+    <div class="pe-label">Shape / Symbol</div>
+    <div id="next-icon-grid" class="pe-icons"></div>
+</div>
+
+<!-- Toolbar Popover: Edit Size (All Icons & All Labels) -->
+<div id="edit-size-popover" class="ft-popover" onclick="event.stopPropagation()" onmousedown="event.stopPropagation()">
+    <div class="pop-header">
+        <span class="pop-title">Edit Sizes</span>
+        <button class="pop-close" onclick="closeToolbarPopovers()" title="Close">✕</button>
+    </div>
+    <div class="size-control-block" style="margin-bottom:12px;">
+        <div class="size-control-top">
+            <span>All Icons Size</span>
+            <span class="size-val-pill" id="icon-size-display">15 px</span>
+        </div>
+        <div class="size-slider-row">
+            <button type="button" class="size-step" onclick="stepAllIconSize(-2)" title="Smaller icons">&minus;</button>
+            <input type="range" id="p-size-slider" class="size-slider" min="1" max="50" value="15" oninput="setAllIconSize(this.value, false, false)" onchange="setAllIconSize(this.value, false, true)">
+            <button type="button" class="size-step" onclick="stepAllIconSize(2)" title="Larger icons">+</button>
+        </div>
+    </div>
+    <div class="size-control-block">
+        <div class="size-control-top">
+            <span>All Labels Size</span>
+            <span class="size-val-pill" id="label-size-display">11 px</span>
+        </div>
+        <div class="size-slider-row">
+            <button type="button" class="size-step" onclick="stepFontSize(-1)" title="Smaller labels">&minus;</button>
+            <input type="range" id="label-size-slider" class="size-slider" min="1" max="50" value="11" oninput="updateFontSize(this.value, false, false)" onchange="updateFontSize(this.value, false, true)">
+            <button type="button" class="size-step" onclick="stepFontSize(1)" title="Larger labels">+</button>
         </div>
     </div>
 </div>
@@ -503,6 +621,9 @@
     <button class="btn btn-danger-outline btn-sm" onclick="deletePopoverPoint()">Delete Location</button>
 </div>
 
+<!-- Hidden File Input -->
+<input type="file" id="map-upload" accept="image/*,application/pdf,.pdf" style="display:none;" onchange="handleFileUpload(event)">
+
 <div id="app">
     <div id="sidebar">
         <div class="mobile-handle-container" onclick="toggleSidebar(false)">
@@ -513,108 +634,25 @@
                 <h1>Site Mapper</h1>
                 <div class="header-sub">Wells &amp; Soil Borings Scope Builder</div>
             </div>
-            <span class="header-close-btn" onclick="toggleSidebar(false)" style="cursor:pointer;font-size:1.2rem;">✕</span>
+            <div style="display:flex; align-items:center; gap:8px;">
+                <span id="autosave-badge" class="autosave-badge" title="Changes automatically save in your browser">
+                    <span class="autosave-dot"></span>
+                    <span id="autosave-text">Autosave on</span>
+                </span>
+                <span class="header-close-btn" onclick="toggleSidebar(false)" style="cursor:pointer;font-size:1.2rem;">✕</span>
+            </div>
         </div>
 
         <div class="scroll-area">
-            <!-- 1. BASE MAP -->
-            <div class="section">
-                <span class="section-title">1. Base Map</span>
-                <input type="file" id="map-upload" accept="image/*,application/pdf,.pdf" style="display:none;" onchange="handleFileUpload(event)">
-                <div id="sidebar-dropzone" class="dropzone-box" onclick="document.getElementById('map-upload').click()">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-                    <div class="dropzone-title">Drop PDF / Image or Browse</div>
-                    <div class="dropzone-sub">Or press <b>Ctrl+V</b> to paste screenshot</div>
-                </div>
-
-                <div style="display:flex; gap:6px; margin-top:6px;">
-                    <button type="button" class="btn btn-outline btn-sm" onclick="pasteFromClipboardBtn()">
-                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-                        Paste
-                    </button>
-                    <button type="button" class="btn btn-outline btn-sm" id="rotate-btn" style="display:none;" onclick="rotateMap()">
-                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
-                        Rotate 90°
-                    </button>
-                </div>
-
-                <!-- Multi-page PDF selector -->
-                <div id="pdf-page-controls" style="display:none; margin-top:8px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:6px 10px; align-items:center; justify-content:space-between;">
-                    <span style="font-size:0.74rem; font-weight:700; color:#334155;">PDF Page:</span>
-                    <div style="display:flex; align-items:center; gap:6px;">
-                        <button type="button" class="size-step" onclick="changePdfPage(-1)">&minus;</button>
-                        <span id="pdf-page-label" style="font-size:0.78rem; font-weight:700;">1 / 1</span>
-                        <button type="button" class="size-step" onclick="changePdfPage(1)">+</button>
-                    </div>
-                </div>
-
-                <div id="img-status" style="font-size:0.72rem; color:var(--muted); margin-top:6px;">No map loaded.</div>
-            </div>
-
-            <!-- 2. POINT STYLE & UNIFIED SIZING -->
-            <div class="section">
-                <span class="section-title">2. Point &amp; Label Style</span>
-
-                <div style="display:grid; grid-template-columns: 1fr auto; gap:10px; align-items:end; margin-bottom:10px;">
-                    <div>
-                        <label>Next Point ID</label>
-                        <input type="text" id="p-id" value="MW-1" oninput="setNextPointId(this.value, 'sidebar')">
-                    </div>
-                    <div>
-                        <label>Color</label>
-                        <div id="main-color-swatches" class="swatch-row"></div>
-                        <input type="hidden" id="p-color" value="red">
-                    </div>
-                </div>
-
-                <div class="input-group" style="margin-bottom:0;">
-                    <label>Symbol</label>
-                    <div class="custom-select-container">
-                        <div id="icon-trigger" class="custom-select-trigger" onclick="toggleIconDropdown()">
-                            <div id="current-icon-svg" style="width:18px;height:18px;display:flex;flex-shrink:0;"></div>
-                            <span id="current-icon-text">Select Icon</span>
-                        </div>
-                        <div id="icon-options" class="custom-select-options"></div>
-                    </div>
-                </div>
-
-                <!-- Simplified Live Sizing Card (updates ALL icons & labels immediately) -->
-                <div class="size-card">
-                    <div class="size-control-block">
-                        <div class="size-control-top">
-                            <span>All Icons Size</span>
-                            <span class="size-val-pill" id="icon-size-display">15 px</span>
-                        </div>
-                        <div class="size-slider-row">
-                            <button type="button" class="size-step" onclick="stepAllIconSize(-2)" title="Smaller icons">&minus;</button>
-                            <input type="range" id="p-size-slider" class="size-slider" min="1" max="50" value="15" oninput="setAllIconSize(this.value, false, false)" onchange="setAllIconSize(this.value, false, true)">
-                            <button type="button" class="size-step" onclick="stepAllIconSize(2)" title="Larger icons">+</button>
-                        </div>
-                    </div>
-
-                    <div class="size-control-block">
-                        <div class="size-control-top">
-                            <span>All Labels Size</span>
-                            <span class="size-val-pill" id="label-size-display">11 px</span>
-                        </div>
-                        <div class="size-slider-row">
-                            <button type="button" class="size-step" onclick="stepFontSize(-1)" title="Smaller labels">&minus;</button>
-                            <input type="range" id="label-size-slider" class="size-slider" min="1" max="50" value="11" oninput="updateFontSize(this.value, false, false)" onchange="updateFontSize(this.value, false, true)">
-                            <button type="button" class="size-step" onclick="stepFontSize(1)" title="Larger labels">+</button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- 3. PLOTTED LOCATIONS -->
+            <!-- PLOTTED LOCATIONS -->
             <div id="well-list" class="section">
-                <span class="section-title">3. Plotted Locations</span>
+                <span class="section-title">Plotted Locations</span>
                 <p style="font-size:0.74rem; color:#94a3b8; text-align:center; margin:8px 0;">
                     Click anywhere on the map to place a well or boring.<br>Click any placed marker to edit it.
                 </p>
             </div>
 
-            <!-- 4. OPTIONAL SOW EXTRAS -->
+            <!-- SOW EXTRAS -->
             <div class="section">
                 <details class="optional-tools">
                     <summary>SOW Extras (FDEP ID, COCs, Notes)</summary>
@@ -645,7 +683,7 @@
                                 <input type="checkbox" id="tally-hide-toggle" style="width:auto; margin:0;" onchange="toggleHideTally(this.checked)"> Hide Totals
                             </label>
                             <label style="display:flex; align-items:center; gap:5px; cursor:pointer; font-size:0.72rem; margin:0;">
-                                <input type="checkbox" id="hide-info-toggle" style="width:auto; margin:0;" onchange="toggleHideInfo(this.checked)"> Hide ID Box
+                                <input type="checkbox" id="hide-info-toggle" checked style="width:auto; margin:0;" onchange="toggleHideInfo(this.checked)"> Hide ID Box
                             </label>
                             <label style="display:flex; align-items:center; gap:5px; cursor:pointer; font-size:0.72rem; margin:0;">
                                 <input type="checkbox" id="hide-legend-toggle" style="width:auto; margin:0;" onchange="toggleHideLegend(this.checked)"> Hide Legend
@@ -655,19 +693,6 @@
                         <div style="display:flex; flex-direction:column; gap:6px;">
                             <button class="btn btn-outline btn-sm" onclick="addCommentBox()">+ Add Note Box</button>
                             <button class="btn btn-outline btn-sm btn-toggle" id="coc-label-btn" onclick="toggleCocPlaceMode()">Place Standalone COC Label</button>
-                            <div style="display:flex; gap:6px; align-items:stretch;">
-                                <button class="btn btn-outline btn-sm" id="highlight-btn" style="flex:1;" onclick="toggleHighlightDraw()">Highlight</button>
-                                <select id="hl-color" style="width:auto; padding:5px 6px; font-size:0.76rem;" onchange="updateHlPreview()" title="Highlight Color">
-                                    <option value="#fde047">Yellow</option>
-                                    <option value="#86efac">Green</option>
-                                    <option value="#f9a8d4">Pink</option>
-                                    <option value="#93c5fd">Blue</option>
-                                    <option value="#fdba74">Orange</option>
-                                </select>
-                                <button class="btn btn-eraser btn-outline btn-sm" id="eraser-btn" style="width:auto; padding:5px 9px;" onclick="toggleEraser()" title="Erase Highlights">
-                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 21-4.3-4.3a1 1 0 0 1 0-1.4L13 5a2 2 0 0 1 3 0l5 5a2 2 0 0 1 0 3l-9 9"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg>
-                                </button>
-                            </div>
                         </div>
                     </div>
                 </details>
@@ -680,7 +705,10 @@
                 <button class="btn btn-pdf btn-sm" onclick="generatePDF()">Export PDF</button>
                 <button class="btn btn-primary btn-sm" onclick="copyOrDownloadPng()" title="Copy figure to clipboard or download PNG">Copy Image</button>
             </div>
-            <button class="btn btn-success btn-sm" onclick="exportApp()">Save Session (.html)</button>
+            <div style="display:grid; grid-template-columns: 1fr auto; gap:6px;">
+                <button class="btn btn-success btn-sm" onclick="exportApp()">Download Backup (.html)</button>
+                <button class="btn btn-outline btn-sm" style="width:auto;" onclick="startNewMapSession()" title="Clear autosaved session and upload a new map">New Map</button>
+            </div>
         </div>
     </div>
 
@@ -688,7 +716,7 @@
     <div id="map-container">
         <div id="map" class="mode-plot"></div>
 
-        <!-- Floating Quick Toolbar -->
+        <!-- Floating Quick Toolbar (Shown ONLY after map is loaded) -->
         <div id="floating-toolbar">
             <button class="ft-btn active" id="ft-MW" onclick="applyQuickPreset('MW')" title="Monitoring Well (Key: 1)">● MW</button>
             <button class="ft-btn" id="ft-SB" onclick="applyQuickPreset('SB')" title="Soil Boring (Key: 2)">▲ SB</button>
@@ -697,14 +725,29 @@
             <div class="ft-sep"></div>
             <label class="ft-next-wrap" title="Click to edit next Point ID">
                 <span>Next:</span>
-                <input type="text" id="ft-next-input" class="ft-next-input" value="MW-1" oninput="setNextPointId(this.value, 'toolbar')" onkeydown="if(event.key==='Enter'){this.blur();}">
+                <input type="text" id="ft-next-input" class="ft-next-input" value="MW-1" onkeydown="if(event.key==='Enter'){this.blur();}">
             </label>
+            <button type="button" class="ft-style-btn" id="ft-style-btn" onclick="toggleNextStylePopover(event)" title="Change next icon color & shape">
+                <span id="ft-next-icon-preview" style="width:18px;height:18px;display:inline-flex;"></span>
+                <span style="font-size:0.65rem;color:#334155;">▾</span>
+            </button>
             <div class="ft-sep"></div>
-            <button class="ft-btn" onclick="addCommentBox()" title="Add Textbox / Note (Key: T)">+ Textbox</button>
+            <button type="button" class="ft-btn" id="ft-size-btn" onclick="toggleEditSizePopover(event)" title="Resize all icons & labels">Edit Size ▾</button>
+            <button type="button" class="ft-btn" onclick="addCommentBox()" title="Add Textbox / Note (Key: T)">+ Textbox</button>
+            <div class="ft-hl-group">
+                <button type="button" class="ft-btn" id="highlight-btn" onclick="toggleHighlightDraw()" title="Draw Highlight Box (Key: H)">Highlight</button>
+                <select id="hl-color" class="ft-hl-color" onchange="updateHlPreview()" title="Highlight Color">
+                    <option value="#fde047">Yellow</option>
+                    <option value="#86efac">Green</option>
+                    <option value="#f9a8d4">Pink</option>
+                    <option value="#93c5fd">Blue</option>
+                    <option value="#fdba74">Orange</option>
+                </select>
+            </div>
+            <button type="button" class="ft-btn" onclick="rotateMap()" title="Rotate Map 90° CW">↻ Rotate</button>
             <div class="ft-sep"></div>
-            <button class="ft-btn" onclick="undo()" title="Undo (Ctrl+Z)">↶</button>
-            <button class="ft-btn" onclick="redo()" title="Redo (Ctrl+Y)">↷</button>
-            <button class="ft-btn" onclick="fitMapToView()" title="Reset Zoom (Key: F)">⤢ Fit</button>
+            <button type="button" class="ft-btn" onclick="undo()" title="Undo (Ctrl+Z)">↶</button>
+            <button type="button" class="ft-btn" onclick="redo()" title="Redo (Ctrl+Y)">↷</button>
         </div>
 
         <div id="mode-banner">
@@ -714,14 +757,14 @@
 
         <div id="hl-draw-preview"></div>
 
-        <!-- Interactive First-Run Start Card -->
+        <!-- First-Run Upload Screen (Disappears once a map is loaded) -->
         <div id="map-placeholder">
             <div class="start-card">
                 <svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="1.6">
                     <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/>
                     <line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/>
                 </svg>
-                <h2>Drop a Site Map to Begin</h2>
+                <h2>Upload or Paste a Site Map</h2>
                 <p>Drag &amp; drop a PDF or image anywhere on this window, browse your files, or press <b>Ctrl+V</b> to paste a screenshot from your clipboard.</p>
                 <div class="start-actions">
                     <button class="btn btn-primary" onclick="document.getElementById('map-upload').click()">Upload PDF / Image</button>
@@ -753,7 +796,7 @@
         infoLatLng:   null,
         showTally: true,
         hideCocs: false,
-        hideInfo: false,
+        hideInfo: true,
         hideLegend: false,
         customCocs: [],
         iconSize: 15,
@@ -767,7 +810,6 @@
 // TEMPLATE CAPTURE — snapshot clean HTML before Leaflet mutates DOM
 const _templateHtml = '<!DOCTYPE html>\n<html lang="en">' + document.documentElement.innerHTML + '</html>';
 
-// Configure PDF.js worker safely for both https:// and local file:// usage
 if (typeof pdfjsLib !== 'undefined') {
     if (window.location.protocol === 'file:') {
         pdfjsLib.GlobalWorkerOptions.workerSrc = '';
@@ -797,13 +839,6 @@ function showToast(msg, type = '') {
     container.appendChild(el);
     setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.25s'; }, 2400);
     setTimeout(() => el.remove(), 2700);
-}
-
-function setStatus(msg, isError) {
-    const el = document.getElementById('img-status');
-    if (!el) return;
-    el.textContent = msg;
-    el.style.color = isError ? '#dc2626' : '#059669';
 }
 
 // Icon generators
@@ -837,16 +872,15 @@ var _infoMarker = null, _tallyMarker = null, _legendMarker = null;
 var overlay       = null;
 var _isDragging   = false;
 var _panMode      = false;
-var _eraserMode   = false;
 var _cocPlaceMode = false;
 var _hlDrawMode   = false;
+var _selectedHighlightHid = null;
 
 var _cidCounter = 1;
 var _hidCounter = 1;
 var _bidCounter = 1;
 
 var _currentPdfDoc  = null;
-var _currentPdfPage = 1;
 var _currentPdfName = '';
 
 // Undo / Redo History
@@ -862,7 +896,7 @@ function snapshotMarkupState() {
         cocBoxes: state.cocBoxes,
         iconSize: state.iconSize,
         fontSize: state.fontSize,
-        nextId: document.getElementById('p-id').value
+        nextId: document.getElementById('ft-next-input').value
     });
 }
 function pushHistory() {
@@ -879,10 +913,9 @@ function restoreSnapshot(snapStr) {
     if (snap.iconSize != null) setAllIconSize(snap.iconSize, true, true);
     if (snap.fontSize != null) updateFontSize(snap.fontSize, true, true);
     if (snap.nextId != null) {
-        document.getElementById('p-id').value = snap.nextId;
-        syncToolbarBadge();
+        document.getElementById('ft-next-input').value = snap.nextId;
     }
-    closePointPopover();
+    closeAllPopovers();
     renderAll();
 }
 function undo() {
@@ -904,7 +937,7 @@ map.createPane('overlayMarkerPane');
 map.getPane('overlayMarkerPane').style.zIndex = '620';
 
 map.on('zoom', updateZoomScale);
-map.on('movestart', () => closePointPopover());
+map.on('movestart', () => closeAllPopovers());
 
 function updateZoomScale() {
     if (!state.imageUri) return;
@@ -912,11 +945,60 @@ function updateZoomScale() {
     document.documentElement.style.setProperty('--zoom-scale', scale);
 }
 
-function fitMapToView() {
-    if (!state.imageUri) return;
-    map.invalidateSize();
-    map.fitBounds([[0, 0], [state.imgHeight, state.imgWidth]], { padding: [24, 24] });
+// ── Toolbar Popovers (Next Icon Style & Edit Size) ────────────────────
+function closeToolbarPopovers() {
+    document.getElementById('next-style-popover').classList.remove('open');
+    document.getElementById('edit-size-popover').classList.remove('open');
+    document.getElementById('ft-style-btn').classList.remove('active');
+    document.getElementById('ft-size-btn').classList.remove('active');
 }
+
+function closeAllPopovers() {
+    closePointPopover();
+    closeToolbarPopovers();
+}
+
+function _positionToolbarPopover(popEl, btnEl) {
+    const r = btnEl.getBoundingClientRect();
+    popEl.classList.add('open');
+    const pw = popEl.offsetWidth || 248;
+    const left = Math.min(window.innerWidth - pw - 12, Math.max(12, r.left + r.width / 2 - pw / 2));
+    const top  = r.bottom + 8;
+    popEl.style.left = left + 'px';
+    popEl.style.top  = top + 'px';
+}
+
+function toggleNextStylePopover(e) {
+    if (e) e.stopPropagation();
+    const pop = document.getElementById('next-style-popover');
+    const btn = document.getElementById('ft-style-btn');
+    const wasOpen = pop.classList.contains('open');
+    closeAllPopovers();
+    if (!wasOpen) {
+        _panMode = false;
+        _refreshModeUI();
+        _positionToolbarPopover(pop, btn);
+        btn.classList.add('active');
+    }
+}
+
+function toggleEditSizePopover(e) {
+    if (e) e.stopPropagation();
+    const pop = document.getElementById('edit-size-popover');
+    const btn = document.getElementById('ft-size-btn');
+    const wasOpen = pop.classList.contains('open');
+    closeAllPopovers();
+    if (!wasOpen) {
+        _positionToolbarPopover(pop, btn);
+        btn.classList.add('active');
+    }
+}
+
+document.addEventListener('click', e => {
+    if (!e.target.closest('.ft-popover') && !e.target.closest('#ft-style-btn') && !e.target.closest('#ft-size-btn')) {
+        closeToolbarPopovers();
+    }
+});
 
 // ── Unified Global Sizing (Unbounded, auto-expanding sliders) ─────────
 const SLIDER_HALF_SPAN = 25;
@@ -959,8 +1041,7 @@ function setAllIconSize(val, skipRender, recenter = false) {
 }
 
 function stepAllIconSize(delta) {
-    const cur = state.iconSize || 15;
-    setAllIconSize(cur + delta, false, true);
+    setAllIconSize((state.iconSize || 15) + delta, false, true);
 }
 
 function updateFontSize(val, skipReposition, recenter = false) {
@@ -977,11 +1058,10 @@ function updateFontSize(val, skipReposition, recenter = false) {
 }
 
 function stepFontSize(delta) {
-    const cur = state.fontSize || 11;
-    updateFontSize(cur + delta, false, true);
+    updateFontSize((state.fontSize || 11) + delta, false, true);
 }
 
-// ── File Upload, Drag & Drop, and Clipboard Paste ─────────────────────
+// ── File Upload, Drag & Drop, Multi-Page PDF Modal, and Paste ─────────
 async function isPdfFile(file) {
     if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name || '')) return true;
     try {
@@ -990,18 +1070,23 @@ async function isPdfFile(file) {
     } catch (_) { return false; }
 }
 
+function showMapWorkspaceUI() {
+    document.getElementById('map-placeholder').style.display = 'none';
+    document.getElementById('floating-toolbar').classList.add('visible');
+}
+
 async function processMapFile(file, sourceLabel) {
     if (!file) return;
+    // Allow loading or replacing a map cleanly
     const isPdf = await isPdfFile(file);
     const isImg = !isPdf && ((file.type && file.type.startsWith('image/')) || /\.(png|jpe?g|gif|webp|bmp|svg)$/i.test(file.name || ''));
 
     if (!isPdf && !isImg) {
-        setStatus('⚠ Unsupported file type. Use PDF or image.', true);
         showToast('Unsupported file type. Please use a PDF or image.', 'error');
         return;
     }
 
-    showLoading(isPdf ? 'Rendering PDF map…' : 'Loading map image…');
+    showLoading(isPdf ? 'Reading PDF…' : 'Loading map image…');
     try {
         if (isPdf) {
             if (typeof pdfjsLib === 'undefined') {
@@ -1017,13 +1102,18 @@ async function processMapFile(file, sourceLabel) {
                 _currentPdfDoc = await pdfjsLib.getDocument({ data: pdfData, disableWorker: true, isEvalSupported: false }).promise;
             }
 
-            _currentPdfPage = 1;
             _currentPdfName = sourceLabel || file.name || 'document.pdf';
-            await renderPdfPageToState(_currentPdfPage, true);
-            updatePdfPageControls();
+
+            if (_currentPdfDoc.numPages > 1) {
+                await openPdfPagePicker(_currentPdfDoc);
+                return;
+            } else {
+                await renderPdfPageToState(1, true);
+                showMapWorkspaceUI();
+                showToast('Map loaded — click anywhere to plot!', 'success');
+            }
         } else {
             _currentPdfDoc = null;
-            updatePdfPageControls();
             const uri = await new Promise((res, rej) => {
                 const r = new FileReader();
                 r.onload = e => res(e.target.result);
@@ -1038,15 +1128,69 @@ async function processMapFile(file, sourceLabel) {
             state.origPdfHeight = img.naturalHeight * 0.75;
             resetMapSessionData();
             loadMap();
-            setStatus('✓ Loaded: ' + (sourceLabel || file.name || 'Image'), false);
+            showMapWorkspaceUI();
+            showToast('Map loaded — click anywhere to plot!', 'success');
         }
-        document.getElementById('map-placeholder').style.display = 'none';
-        document.getElementById('floating-toolbar').classList.add('visible');
-        showToast('Map loaded — click anywhere to plot!', 'success');
     } catch (err) {
         console.error('Map load error:', err);
-        setStatus('⚠ Load error: ' + err.message, true);
         showToast('Error loading map: ' + err.message, 'error');
+    } finally {
+        hideLoading();
+    }
+}
+
+async function openPdfPagePicker(pdfDoc) {
+    const modal = document.getElementById('pdf-page-modal');
+    const grid  = document.getElementById('pdf-page-grid');
+    const sub   = document.getElementById('pdf-modal-subtitle');
+    sub.textContent = `${_currentPdfName} (${pdfDoc.numPages} pages) — click a page to load it`;
+    grid.innerHTML  = '';
+    modal.classList.add('open');
+
+    for (let p = 1; p <= pdfDoc.numPages; p++) {
+        showLoading(`Generating page previews (${p}/${pdfDoc.numPages})…`);
+        const page = await pdfDoc.getPage(p);
+        const vp1  = page.getViewport({ scale: 1 });
+        const thumbScale = Math.min(0.45, 240 / Math.max(vp1.width, vp1.height));
+        const vp   = page.getViewport({ scale: thumbScale });
+
+        const c = document.createElement('canvas');
+        c.width  = Math.round(vp.width);
+        c.height = Math.round(vp.height);
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, c.width, c.height);
+        await page.render({ canvasContext: ctx, viewport: vp }).promise;
+
+        const card = document.createElement('div');
+        card.className = 'pdf-page-card';
+        card.innerHTML = `<img src="${c.toDataURL('image/jpeg', 0.82)}" alt="Page ${p}"><div class="pdf-page-num">Page ${p}</div>`;
+        card.onclick = () => selectPdfPageFromModal(p);
+        grid.appendChild(card);
+    }
+}
+
+function closePdfPageModal() {
+    document.getElementById('pdf-page-modal').classList.remove('open');
+    document.getElementById('pdf-page-grid').innerHTML = '';
+    _currentPdfDoc = null;
+}
+
+async function selectPdfPageFromModal(pageNum) {
+    const pdfDoc = _currentPdfDoc;
+    document.getElementById('pdf-page-modal').classList.remove('open');
+    document.getElementById('pdf-page-grid').innerHTML = '';
+    if (!pdfDoc) return;
+
+    showLoading(`Rendering Page ${pageNum} in high resolution…`);
+    try {
+        _currentPdfDoc = pdfDoc;
+        await renderPdfPageToState(pageNum, true);
+        showMapWorkspaceUI();
+        showToast(`Page ${pageNum} loaded — click anywhere to plot!`, 'success');
+    } catch (err) {
+        console.error(err);
+        showToast('Error rendering PDF page: ' + err.message, 'error');
     } finally {
         hideLoading();
     }
@@ -1083,33 +1227,6 @@ async function renderPdfPageToState(pageNum, resetMarkups) {
 
     if (resetMarkups) resetMapSessionData();
     loadMap();
-    const pageSuffix = _currentPdfDoc.numPages > 1 ? ` (Page ${pageNum}/${_currentPdfDoc.numPages})` : '';
-    setStatus('✓ Loaded: ' + _currentPdfName + pageSuffix, false);
-}
-
-function updatePdfPageControls() {
-    const box = document.getElementById('pdf-page-controls');
-    if (_currentPdfDoc && _currentPdfDoc.numPages > 1) {
-        box.style.display = 'flex';
-        document.getElementById('pdf-page-label').textContent = `${_currentPdfPage} / ${_currentPdfDoc.numPages}`;
-    } else {
-        box.style.display = 'none';
-    }
-}
-
-async function changePdfPage(delta) {
-    if (!_currentPdfDoc) return;
-    const next = _currentPdfPage + delta;
-    if (next < 1 || next > _currentPdfDoc.numPages) return;
-    if (state.points.length > 0 && !confirm('Switch PDF page? Current plotted points on this page will be cleared.')) return;
-    showLoading(`Rendering page ${next}…`);
-    try {
-        _currentPdfPage = next;
-        await renderPdfPageToState(_currentPdfPage, true);
-        updatePdfPageControls();
-    } finally {
-        hideLoading();
-    }
 }
 
 function resetMapSessionData() {
@@ -1120,7 +1237,7 @@ function resetMapSessionData() {
     state.rotation   = 0;
     _undoStack = [];
     _redoStack = [];
-    closePointPopover();
+    closeAllPopovers();
     state.infoLatLng = state.tallyLatLng = state.legendLatLng = null;
     if (_infoMarker)   { overlayLayer.removeLayer(_infoMarker);   _infoMarker   = null; }
     if (_tallyMarker)  { overlayLayer.removeLayer(_tallyMarker);  _tallyMarker  = null; }
@@ -1133,16 +1250,14 @@ function handleFileUpload(event) {
     event.target.value = '';
 }
 
-// Capture-Phase Drag & Drop
+// Capture-Phase Drag & Drop (Active only while no map is loaded)
 (function initDragAndDrop() {
     let dragCounter = 0;
     const overlayEl = document.getElementById('drop-overlay');
-    const sbDrop    = document.getElementById('sidebar-dropzone');
 
     function hideDropVisuals() {
         dragCounter = 0;
         overlayEl.classList.remove('active');
-        if (sbDrop) sbDrop.classList.remove('drag-over');
     }
 
     function extractDroppedFile(dt) {
@@ -1164,7 +1279,6 @@ function handleFileUpload(event) {
         e.preventDefault();
         dragCounter++;
         overlayEl.classList.add('active');
-        if (sbDrop) sbDrop.classList.add('drag-over');
     }, true);
 
     document.addEventListener('dragover', e => {
@@ -1183,6 +1297,7 @@ function handleFileUpload(event) {
         e.preventDefault();
         e.stopPropagation();
         hideDropVisuals();
+        // Process dropped file immediately
         const file = extractDroppedFile(e.dataTransfer);
         if (file) processMapFile(file, file.name);
     }, true);
@@ -1190,12 +1305,13 @@ function handleFileUpload(event) {
     window.addEventListener('blur', hideDropVisuals);
 })();
 
-// Clipboard Paste (Ctrl+V / Cmd+V)
+// Clipboard Paste (Ctrl+V / Cmd+V — active only before map is loaded)
 document.addEventListener('paste', e => {
     const active = document.activeElement;
     if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.isContentEditable)) {
         return;
     }
+    if (state.imageUri) return;
     const cd = e.clipboardData || window.clipboardData;
     if (!cd) return;
 
@@ -1225,6 +1341,7 @@ document.addEventListener('paste', e => {
 });
 
 async function pasteFromClipboardBtn() {
+    if (state.imageUri) return;
     if (!navigator.clipboard || !navigator.clipboard.read) {
         showToast('Press Ctrl+V (or Cmd+V) anywhere to paste an image');
         return;
@@ -1248,8 +1365,12 @@ async function pasteFromClipboardBtn() {
 
 // ── Map Click Logic ───────────────────────────────────────────────────
 map.on('click', function(e) {
-    closePointPopover();
-    if (_isDragging || _panMode || _hlDrawMode || _eraserMode) return;
+    closeAllPopovers();
+    if (_selectedHighlightHid !== null) {
+        _selectedHighlightHid = null;
+        document.querySelectorAll('.highlight-wrapper.selected').forEach(el => el.classList.remove('selected'));
+    }
+    if (_isDragging || _panMode || _hlDrawMode) return;
     if (!state.imageUri) return;
 
     if (_cocPlaceMode) {
@@ -1258,7 +1379,7 @@ map.on('click', function(e) {
     }
 
     pushHistory();
-    const id = document.getElementById('p-id').value.trim();
+    const id = document.getElementById('ft-next-input').value.trim();
     state.points.push({
         id,
         color: document.getElementById('p-color').value,
@@ -1282,8 +1403,6 @@ function loadMap() {
     state.referenceZoom = map.getZoom();
     updateZoomScale();
     renderAll();
-    const rb = document.getElementById('rotate-btn');
-    if (rb) rb.style.display = 'inline-flex';
 }
 
 async function rotateMap() {
@@ -1347,7 +1466,6 @@ function renderAll() {
     renderTallyTable();
     renderLegend();
     renderInfoOverlay();
-    syncToolbarBadge();
 }
 
 // ── Markers & On-Map Quick Popover ────────────────────────────────────
@@ -1356,6 +1474,7 @@ var _popoverIdx = null;
 function openPointPopover(idx, clientX, clientY) {
     const pt = state.points[idx];
     if (!pt) return;
+    closeToolbarPopovers();
     _popoverIdx = idx;
     const pop = document.getElementById('point-popover');
     document.getElementById('pop-id').value = pt.id || '';
@@ -1775,21 +1894,22 @@ function attachCommentResize(handle, comment, wrapper) {
     });
 }
 
-// ── Modes, Shortcuts, Highlights, and Eraser ──────────────────────────
+// ── Modes, Shortcuts, and Highlights ──────────────────────────────────
 const HL_OPACITY = 0.5;
 
 function setPanMode(on) {
     _panMode = on;
-    if (on) { _cocPlaceMode = false; _eraserMode = false; _hlDrawMode = false; }
+    if (on) { _cocPlaceMode = false; _hlDrawMode = false; }
     _refreshModeUI();
 }
 
 function cancelActiveModes() {
     _cocPlaceMode = false;
-    _eraserMode   = false;
     _hlDrawMode   = false;
     _panMode      = false;
-    closePointPopover();
+    _selectedHighlightHid = null;
+    document.querySelectorAll('.highlight-wrapper.selected').forEach(el => el.classList.remove('selected'));
+    closeAllPopovers();
     _refreshModeUI();
 }
 
@@ -1809,6 +1929,9 @@ document.addEventListener('keydown', e => {
     } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
         e.preventDefault();
         redo();
+    } else if ((e.key === 'Delete' || e.key === 'Backspace') && _selectedHighlightHid !== null) {
+        e.preventDefault();
+        deleteHighlight(_selectedHighlightHid);
     } else if (e.key === '1') {
         applyQuickPreset('MW');
     } else if (e.key === '2') {
@@ -1817,27 +1940,29 @@ document.addEventListener('keydown', e => {
         applyQuickPreset('DW');
     } else if (e.key.toLowerCase() === 'v') {
         setPanMode(!_panMode);
-    } else if (e.key.toLowerCase() === 'f') {
-        fitMapToView();
     } else if (e.key.toLowerCase() === 't') {
         addCommentBox();
+    } else if (e.key.toLowerCase() === 'h') {
+        toggleHighlightDraw();
     }
 });
 
 function _refreshModeUI() {
-    document.getElementById('coc-label-btn').classList.toggle('active', _cocPlaceMode);
-    document.getElementById('eraser-btn').classList.toggle('active', _eraserMode);
+    const cocBtn = document.getElementById('coc-label-btn');
+    if (cocBtn) cocBtn.classList.toggle('active', _cocPlaceMode);
 
     const hlBtn = document.getElementById('highlight-btn');
-    if (_hlDrawMode) {
-        const color = document.getElementById('hl-color').value;
-        hlBtn.style.background  = color;
-        hlBtn.style.borderColor = color;
-        hlBtn.style.color       = '#111';
-    } else {
-        hlBtn.style.background  = '';
-        hlBtn.style.borderColor = '';
-        hlBtn.style.color       = '';
+    if (hlBtn) {
+        if (_hlDrawMode) {
+            const color = document.getElementById('hl-color').value;
+            hlBtn.style.background  = color;
+            hlBtn.style.borderColor = color;
+            hlBtn.style.color       = '#111';
+        } else {
+            hlBtn.style.background  = '';
+            hlBtn.style.borderColor = '';
+            hlBtn.style.color       = '';
+        }
     }
 
     ['MW','SB','DW','PAN'].forEach(k => {
@@ -1846,7 +1971,7 @@ function _refreshModeUI() {
     });
     if (_panMode) {
         document.getElementById('ft-PAN').classList.add('active');
-    } else if (!_cocPlaceMode && !_hlDrawMode && !_eraserMode) {
+    } else if (!_cocPlaceMode && !_hlDrawMode) {
         const pfx = prefixForIcon(state.selectedIcon);
         const btn = document.getElementById('ft-' + pfx);
         if (btn) btn.classList.add('active');
@@ -1858,16 +1983,12 @@ function _refreshModeUI() {
         banner.classList.add('active'); bText.textContent = 'Click map to place standalone COC label';
     } else if (_hlDrawMode) {
         banner.classList.add('active'); bText.textContent = 'Click & drag to draw highlight box';
-    } else if (_eraserMode) {
-        banner.classList.add('active'); bText.textContent = 'Click or drag across highlights to erase';
     } else {
         banner.classList.remove('active');
     }
 
-    if (_hlDrawMode || _eraserMode) map.dragging.disable();
+    if (_hlDrawMode) map.dragging.disable();
     else map.dragging.enable();
-
-    document.querySelectorAll('.highlight-wrapper').forEach(w => w.classList.toggle('erase-mode', _eraserMode));
 
     const mapEl = document.getElementById('map');
     mapEl.classList.toggle('mode-pan', _panMode);
@@ -1875,15 +1996,10 @@ function _refreshModeUI() {
 }
 
 function updateHlPreview() { if (_hlDrawMode) _refreshModeUI(); }
-function toggleEraser() {
-    _eraserMode = !_eraserMode;
-    if (_eraserMode) { _panMode = false; _cocPlaceMode = false; _hlDrawMode = false; }
-    _refreshModeUI();
-}
 function toggleHighlightDraw() {
     if (!state.imageUri) { showToast('Upload a base map first', 'error'); return; }
     _hlDrawMode = !_hlDrawMode;
-    if (_hlDrawMode) { _panMode = false; _cocPlaceMode = false; _eraserMode = false; }
+    if (_hlDrawMode) { _panMode = false; _cocPlaceMode = false; }
     _refreshModeUI();
 }
 
@@ -1894,11 +2010,27 @@ function addHighlightFromCorners(p1, p2) {
     const height  = Math.abs(p1.lat - p2.lat);
     if (width < 5 || height < 5) return;
     pushHistory();
+    const hid = _hidCounter++;
     state.highlights.push({
-        _hid: _hidCounter++, lat: topLat, lng: leftLng,
+        _hid: hid, lat: topLat, lng: leftLng,
         width, height, color: document.getElementById('hl-color').value, opacity: HL_OPACITY
     });
+    _selectedHighlightHid = hid;
     renderAll();
+}
+
+function deleteHighlight(hid) {
+    pushHistory();
+    state.highlights = (state.highlights || []).filter(h => h._hid !== hid);
+    if (_selectedHighlightHid === hid) _selectedHighlightHid = null;
+    renderAll();
+}
+
+function selectHighlight(hid) {
+    _selectedHighlightHid = hid;
+    document.querySelectorAll('.highlight-wrapper').forEach(w => {
+        w.classList.toggle('selected', parseInt(w.dataset.hid, 10) === hid);
+    });
 }
 
 (function initHighlightDraw() {
@@ -1943,54 +2075,12 @@ function addHighlightFromCorners(p1, p2) {
     mapEl.addEventListener('touchstart', start, { passive: false });
 })();
 
-function _eraseAtContainerPoint(cp) {
-    if (!(state.highlights || []).length) return false;
-    const survivors = [];
-    let removed = false;
-    for (const h of state.highlights) {
-        const tl = map.latLngToContainerPoint([h.lat, h.lng]);
-        const br = map.latLngToContainerPoint([h.lat - h.height, h.lng + h.width]);
-        if (cp.x >= Math.min(tl.x, br.x) && cp.x <= Math.max(tl.x, br.x) &&
-            cp.y >= Math.min(tl.y, br.y) && cp.y <= Math.max(tl.y, br.y)) {
-            removed = true;
-        } else { survivors.push(h); }
-    }
-    if (removed) { pushHistory(); state.highlights = survivors; renderAll(); }
-    return removed;
-}
-
-(function initEraserDrag() {
-    const mapEl = document.getElementById('map');
-    const toCP = (cx, cy) => { const r = mapEl.getBoundingClientRect(); return L.point(cx - r.left, cy - r.top); };
-    function start(e) {
-        if (!_eraserMode) return;
-        const isTouch = e.type === 'touchstart';
-        const src = isTouch ? e.touches[0] : e;
-        if (isTouch && e.cancelable) e.preventDefault();
-        e.stopPropagation();
-        _isDragging = true; map.dragging.disable();
-        _eraseAtContainerPoint(toCP(src.clientX, src.clientY));
-        const move = me => {
-            const isT = me.type === 'touchmove'; const m = isT ? me.touches[0] : me;
-            if (isT && me.cancelable) me.preventDefault();
-            _eraseAtContainerPoint(toCP(m.clientX, m.clientY));
-        };
-        const up = () => {
-            document.removeEventListener('mousemove', move); document.removeEventListener('mouseup', up);
-            document.removeEventListener('touchmove', move); document.removeEventListener('touchend', up);
-            setTimeout(() => { _isDragging = false; }, 50);
-        };
-        if (isTouch) { document.addEventListener('touchmove', move, { passive: false }); document.addEventListener('touchend', up); }
-        else         { document.addEventListener('mousemove', move); document.addEventListener('mouseup', up); }
-    }
-    mapEl.addEventListener('mousedown', start);
-    mapEl.addEventListener('touchstart', start, { passive: false });
-})();
-
 function renderHighlight(h) {
     const refScale = Math.pow(2, state.referenceZoom || 0);
-    const html = `<div class="highlight-wrapper${_eraserMode ? ' erase-mode' : ''}" style="width:${h.width * refScale}px;height:${h.height * refScale}px;">
+    const isSel = (_selectedHighlightHid === h._hid);
+    const html = `<div class="highlight-wrapper${isSel ? ' selected' : ''}" data-hid="${h._hid}" style="width:${h.width * refScale}px;height:${h.height * refScale}px;" title="Click to select · Drag to move">
         <div class="highlight-fill" style="background:${h.color};opacity:${h.opacity};"></div>
+        <div class="highlight-delete" title="Delete highlight">×</div>
     </div>`;
     const marker = L.marker([h.lat, h.lng], {
         icon: L.divIcon({ html, iconSize: [0, 0], iconAnchor: [0, 0], className: '' }),
@@ -2000,29 +2090,46 @@ function renderHighlight(h) {
     setTimeout(() => {
         const el = marker.getElement();
         const wrapper = el && el.querySelector('.highlight-wrapper');
+        const delBtn  = el && el.querySelector('.highlight-delete');
         if (!wrapper) return;
-        wrapper.addEventListener('click', e => e.stopPropagation());
-        attachHighlightDrag(wrapper, h, marker);
+        wrapper.addEventListener('click', e => {
+            e.stopPropagation();
+            selectHighlight(h._hid);
+        });
+        if (delBtn) {
+            delBtn.addEventListener('mousedown', e => e.stopPropagation());
+            delBtn.addEventListener('click', e => {
+                e.stopPropagation();
+                deleteHighlight(h._hid);
+            });
+        }
+        attachHighlightDrag(wrapper, h, marker, delBtn);
     }, 0);
 }
 
-function attachHighlightDrag(wrapper, h, marker) {
+function attachHighlightDrag(wrapper, h, marker, delEl) {
     const startDrag = (e) => {
-        if (_eraserMode) return;
+        if (delEl && e.target === delEl) return;
         const isTouch = e.type === 'touchstart';
         if (isTouch && e.cancelable) e.preventDefault();
         e.stopPropagation();
+        selectHighlight(h._hid);
         _isDragging = true; map.dragging.disable();
         const xy = ev => isTouch ? { x: ev.touches[0].clientX, y: ev.touches[0].clientY } : { x: ev.clientX, y: ev.clientY };
         const startPt = xy(e), startLL = marker.getLatLng();
+        let moved = false;
         const onMove = me => {
             const { x, y } = xy(me);
+            if (Math.hypot(x - startPt.x, y - startPt.y) > 4) moved = true;
             const startPx = map.latLngToContainerPoint(startLL);
             marker.setLatLng(map.containerPointToLatLng(L.point(startPx.x + (x - startPt.x), startPx.y + (y - startPt.y))));
         };
         const onUp = () => {
             map.dragging.enable();
-            const ll = marker.getLatLng(); h.lat = ll.lat; h.lng = ll.lng;
+            if (moved) {
+                pushHistory();
+                const ll = marker.getLatLng(); h.lat = ll.lat; h.lng = ll.lng;
+            }
             document.removeEventListener('mousemove', onMove); document.removeEventListener('mouseup', onUp);
             document.removeEventListener('touchmove', onMove); document.removeEventListener('touchend', onUp);
             setTimeout(() => { _isDragging = false; }, 50);
@@ -2043,7 +2150,7 @@ function toggleCocPlaceMode() {
             showToast('Check "Attach COCs" and select at least one COC first', 'error');
             _cocPlaceMode = false; _refreshModeUI(); return;
         }
-        _panMode = false; _hlDrawMode = false; _eraserMode = false;
+        _panMode = false; _hlDrawMode = false;
     }
     _refreshModeUI();
 }
@@ -2131,7 +2238,7 @@ function updateWellList() {
         ? `<button type="button" onclick="requestClear()" style="background:none;border:none;color:var(--danger);font-size:0.68rem;font-weight:700;cursor:pointer;padding:0;text-transform:uppercase;">Clear All</button>`
         : '';
 
-    container.innerHTML = `<div class="section-title"><span>3. Plotted Locations ${summary}</span>${clearBtn}</div>`;
+    container.innerHTML = `<div class="section-title"><span>Plotted Locations ${summary}</span>${clearBtn}</div>`;
 
     if (state.points.length === 0) {
         _editorIdx = null; _renameIdx = null;
@@ -2211,23 +2318,38 @@ function deletePoint(idx) {
     renderAll();
 }
 
-// ── Presets, Color Swatches & Symbol Picker ───────────────────────────
-function initMainColorSwatches() {
-    const container = document.getElementById('main-color-swatches');
+// ── Presets, Color Swatches & Next Icon Preview ───────────────────────
+function renderNextStyleControls() {
     const cur = document.getElementById('p-color').value;
-    container.innerHTML = Object.keys(PALETTE).map(name =>
-        `<div class="color-swatch ${cur === name ? 'active' : ''}" style="background:${PALETTE[name]};"
-              title="${name}" onclick="setMainColor('${name}')"></div>`
-    ).join('');
+    const color = getColor(cur);
+
+    const swatchBox = document.getElementById('main-color-swatches');
+    if (swatchBox) {
+        swatchBox.innerHTML = Object.keys(PALETTE).map(name =>
+            `<div class="color-swatch ${cur === name ? 'active' : ''}" style="background:${PALETTE[name]};"
+                  title="${name}" onclick="setMainColor('${name}')"></div>`
+        ).join('');
+    }
+
+    const iconGrid = document.getElementById('next-icon-grid');
+    if (iconGrid) {
+        iconGrid.innerHTML = Object.keys(iconNames).map(key =>
+            `<div class="pe-icon ${state.selectedIcon === key ? 'active' : ''}"
+                  title="${iconNames[key]}" onclick="selectIcon('${key}')">${iconGenerators[key](color)}</div>`
+        ).join('');
+    }
+
+    const previewEl = document.getElementById('ft-next-icon-preview');
+    if (previewEl) {
+        previewEl.innerHTML = (iconGenerators[state.selectedIcon] || iconGenerators.well_quad)(color);
+    }
 }
 
 function setMainColor(name) {
     document.getElementById('p-color').value = name;
-    initMainColorSwatches();
-    updateIconPreviews();
+    renderNextStyleControls();
 }
 
-function toggleIconDropdown() { document.getElementById('icon-options').classList.toggle('open'); }
 function isTriangleIcon(key) { return /triangle/.test(key); }
 function isDeepWellIcon(key) { return key === 'crosshair_full' || key === 'bullseye_tick'; }
 function prefixForIcon(key) {
@@ -2246,26 +2368,10 @@ function nextAvailableId(prefix) {
     return `${prefix}-${maxNum + 1}`;
 }
 
-function setNextPointId(val, source) {
-    const sideEl = document.getElementById('p-id');
-    const barEl  = document.getElementById('ft-next-input');
-    if (source !== 'sidebar' && sideEl && sideEl.value !== val) sideEl.value = val;
-    if (source !== 'toolbar' && barEl && barEl.value !== val)   barEl.value  = val;
-}
-
-function syncToolbarBadge() {
-    const sideEl = document.getElementById('p-id');
-    const barEl  = document.getElementById('ft-next-input');
-    if (sideEl && barEl && barEl.value !== sideEl.value) {
-        barEl.value = sideEl.value;
-    }
-}
-
 function applyQuickPreset(prefix) {
     _panMode = false;
     _cocPlaceMode = false;
     _hlDrawMode = false;
-    _eraserMode = false;
 
     if (prefix === 'MW') {
         setMainColor('red');
@@ -2284,45 +2390,18 @@ function selectIcon(key) {
     const oldPrefix = prefixForIcon(state.selectedIcon);
     const newPrefix = prefixForIcon(key);
     state.selectedIcon = key;
-    updateIconTrigger();
-    document.getElementById('icon-options').classList.remove('open');
+    renderNextStyleControls();
 
     if (newPrefix !== oldPrefix) {
-        const idEl = document.getElementById('p-id');
+        const idEl = document.getElementById('ft-next-input');
         const cur  = idEl.value.trim();
         const re   = new RegExp('^' + newPrefix + '-', 'i');
         if (!re.test(cur)) {
             idEl.value = nextAvailableId(newPrefix);
         }
     }
-    syncToolbarBadge();
     _refreshModeUI();
 }
-
-function updateIconTrigger() {
-    const color = getColor(document.getElementById('p-color').value);
-    document.getElementById('current-icon-svg').innerHTML = iconGenerators[state.selectedIcon](color);
-    document.getElementById('current-icon-text').innerText = iconNames[state.selectedIcon];
-}
-
-function updateIconPreviews() {
-    const color = getColor(document.getElementById('p-color').value);
-    const container = document.getElementById('icon-options');
-    container.innerHTML = '';
-    Object.keys(iconNames).forEach(key => {
-        const opt = document.createElement('div');
-        opt.className = 'custom-option';
-        opt.onclick = e => { e.stopPropagation(); selectIcon(key); };
-        opt.innerHTML = `<div style="width:19px;height:19px;">${iconGenerators[key](color)}</div><span>${iconNames[key]}</span>`;
-        container.appendChild(opt);
-    });
-    updateIconTrigger();
-}
-
-document.addEventListener('click', e => {
-    if (!e.target.closest('.custom-select-container'))
-        document.getElementById('icon-options').classList.remove('open');
-});
 
 function toggleSidebar(show) {
     const sidebar = document.getElementById('sidebar');
@@ -2340,7 +2419,7 @@ function confirmClear() {
 }
 
 function autoIncrementId() {
-    const el  = document.getElementById('p-id');
+    const el  = document.getElementById('ft-next-input');
     const val = el.value;
     if (!val.trim()) return;
     const parenIdx = val.indexOf('(');
@@ -2349,7 +2428,6 @@ function autoIncrementId() {
     } else {
         el.value = val.slice(0, parenIdx).replace(/(\d+)(?!.*\d)/, n => String(parseInt(n, 10) + 1)) + val.slice(parenIdx);
     }
-    syncToolbarBadge();
 }
 
 // ── Compositing & Export (PDF, Copy/PNG, Self-Saving HTML) ────────────
@@ -2584,7 +2662,7 @@ async function renderCompositeCanvas() {
 
 async function generatePDF() {
     if (!state.imageUri) { showToast('Please load a map first', 'error'); return; }
-    closePointPopover();
+    closeAllPopovers();
     showLoading('Generating PDF figure…');
     try {
         const { jsPDF } = window.jspdf;
@@ -2611,7 +2689,7 @@ async function generatePDF() {
 
 async function copyOrDownloadPng() {
     if (!state.imageUri) { showToast('Please load a map first', 'error'); return; }
-    closePointPopover();
+    closeAllPopovers();
     showLoading('Preparing figure image…');
     try {
         const canvas = await renderCompositeCanvas();
@@ -2882,42 +2960,218 @@ function renderInfoOverlay() {
     }, 0);
 }
 
+// ── Automatic Browser Session Persistence (IndexedDB) ─────────────────
+const AUTOSAVE_DB_NAME    = 'EnvironmentalSiteMapperDB';
+const AUTOSAVE_STORE_NAME = 'sessions';
+const AUTOSAVE_KEY        = 'active_session_v1';
+let _autosaveTimer        = null;
+let _isRestoringSession   = false;
+
+function _setAutosaveBadge(status, text) {
+    const badge = document.getElementById('autosave-badge');
+    const label = document.getElementById('autosave-text');
+    if (!badge || !label) return;
+    badge.classList.remove('saving', 'saved');
+    if (status) badge.classList.add(status);
+    label.textContent = text;
+}
+
+function _openAutosaveDb() {
+    return new Promise((resolve, reject) => {
+        if (!window.indexedDB) { reject(new Error('IndexedDB unavailable')); return; }
+        const req = indexedDB.open(AUTOSAVE_DB_NAME, 1);
+        req.onupgradeneeded = e => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(AUTOSAVE_STORE_NAME)) {
+                db.createObjectStore(AUTOSAVE_STORE_NAME);
+            }
+        };
+        req.onsuccess = e => resolve(e.target.result);
+        req.onerror   = e => reject(e.target.error || new Error('IndexedDB open error'));
+    });
+}
+
+async function _writeAutosaveToDb(payload) {
+    const db = await _openAutosaveDb();
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction(AUTOSAVE_STORE_NAME, 'readwrite');
+        tx.objectStore(AUTOSAVE_STORE_NAME).put(payload, AUTOSAVE_KEY);
+        tx.oncomplete = () => { db.close(); resolve(); };
+        tx.onerror    = e => { db.close(); reject(e.target.error || new Error('IndexedDB write error')); };
+    });
+}
+
+async function _readAutosaveFromDb() {
+    const db = await _openAutosaveDb();
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction(AUTOSAVE_STORE_NAME, 'readonly');
+        const req = tx.objectStore(AUTOSAVE_STORE_NAME).get(AUTOSAVE_KEY);
+        req.onsuccess = () => { db.close(); resolve(req.result || null); };
+        req.onerror   = e => { db.close(); reject(e.target.error || new Error('IndexedDB read error')); };
+    });
+}
+
+async function _clearAutosaveDb() {
+    try {
+        const db = await _openAutosaveDb();
+        await new Promise((resolve) => {
+            const tx = db.transaction(AUTOSAVE_STORE_NAME, 'readwrite');
+            tx.objectStore(AUTOSAVE_STORE_NAME).delete(AUTOSAVE_KEY);
+            tx.oncomplete = () => { db.close(); resolve(); };
+            tx.onerror    = () => { db.close(); resolve(); };
+        });
+    } catch (_) { /* ignore */ }
+}
+
+function captureFullSessionSnapshot() {
+    const fdepEl = document.getElementById('fdep-id');
+    const nextEl = document.getElementById('ft-next-input');
+    const cocTog = document.getElementById('coc-toggle');
+    const hlCol  = document.getElementById('hl-color');
+    const pCol   = document.getElementById('p-color');
+
+    state.fdepId = fdepEl ? fdepEl.value.trim() : (state.fdepId || '');
+
+    return {
+        savedAt: Date.now(),
+        state: JSON.parse(JSON.stringify(state)),
+        ui: {
+            nextId:      nextEl ? nextEl.value : 'MW-1',
+            pColor:      pCol ? pCol.value : 'red',
+            hlColor:     hlCol ? hlCol.value : '#fde047',
+            cocEnabled:  cocTog ? cocTog.checked : false,
+            checkedCocs: COC_LIST.filter(c => {
+                const el = document.getElementById(_cocId(c));
+                return el && el.checked;
+            })
+        }
+    };
+}
+
+function scheduleAutosave(immediate = false) {
+    if (_isRestoringSession || !state.imageUri) return;
+    _setAutosaveBadge('saving', 'Saving…');
+    if (_autosaveTimer) clearTimeout(_autosaveTimer);
+    const runSave = async () => {
+        try {
+            await _writeAutosaveToDb(captureFullSessionSnapshot());
+            const t = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            _setAutosaveBadge('saved', `Saved ${t}`);
+        } catch (err) {
+            console.warn('Autosave failed:', err);
+            _setAutosaveBadge('', 'Autosave unavailable');
+        }
+    };
+    if (immediate) runSave();
+    else _autosaveTimer = setTimeout(runSave, 450);
+}
+
+async function startNewMapSession() {
+    if (state.imageUri && !confirm('Start a new map? This clears your current autosaved map and markups.')) return;
+    await _clearAutosaveDb();
+    window.location.reload();
+}
+
+function applyRestoredSessionData(savedState, uiPrefs) {
+    _isRestoringSession = true;
+    try {
+        Object.assign(state, savedState);
+        if (!Array.isArray(state.highlights)) state.highlights = [];
+        if (!Array.isArray(state.cocBoxes))   state.cocBoxes   = [];
+        if (!Array.isArray(state.points))     state.points     = [];
+        if (!Array.isArray(state.comments))   state.comments   = [];
+        if (!Array.isArray(state.customCocs)) state.customCocs = [];
+        if (state.customCocs.length === 0) state.customCocs.push({ name: '', checked: false });
+        (state.comments || []).forEach(c => { if (c.fontSize == null) c.fontSize = 14; });
+        if (state.hideLegend == null) state.hideLegend = false;
+        if (state.hideInfo == null)   state.hideInfo   = !state.fdepId;
+
+        _cidCounter = state.comments.reduce((m, c) => Math.max(m, (c._cid || 0) + 1), 1);
+        _hidCounter = state.highlights.reduce((m, h) => Math.max(m, (h._hid || 0) + 1), 1);
+        _bidCounter = state.cocBoxes.reduce((m, b) => Math.max(m, (b._bid || 0) + 1), 1);
+
+        document.getElementById('fdep-id').value = state.fdepId || '';
+        document.getElementById('tally-hide-toggle').checked  = (state.showTally === false);
+        document.getElementById('hide-cocs-toggle').checked   = (state.hideCocs === true);
+        document.getElementById('hide-info-toggle').checked   = (state.hideInfo === true);
+        document.getElementById('hide-legend-toggle').checked = (state.hideLegend === true);
+
+        if (uiPrefs) {
+            if (uiPrefs.nextId != null) document.getElementById('ft-next-input').value = uiPrefs.nextId;
+            if (uiPrefs.pColor) document.getElementById('p-color').value = uiPrefs.pColor;
+            if (uiPrefs.hlColor) document.getElementById('hl-color').value = uiPrefs.hlColor;
+            if (typeof uiPrefs.cocEnabled === 'boolean') {
+                document.getElementById('coc-toggle').checked = uiPrefs.cocEnabled;
+                toggleCocPanel(uiPrefs.cocEnabled);
+            }
+            if (Array.isArray(uiPrefs.checkedCocs)) {
+                COC_LIST.forEach(c => {
+                    const el = document.getElementById(_cocId(c));
+                    if (el) el.checked = uiPrefs.checkedCocs.includes(c);
+                });
+            }
+        }
+
+        renderNextStyleControls();
+        renderCustomCocs();
+
+        const restoredIconSize = state.iconSize || (state.points[0] && state.points[0].size) || 15;
+        setAllIconSize(restoredIconSize, true, true);
+        if (state.fontSize) updateFontSize(state.fontSize, true, true);
+
+        showMapWorkspaceUI();
+        loadMap();
+    } finally {
+        _isRestoringSession = false;
+    }
+}
+
 // ── Initialization & Session Restore ──────────────────────────────────
-initMainColorSwatches();
-updateIconPreviews();
+renderNextStyleControls();
 initCocList();
 if (!Array.isArray(state.customCocs)) state.customCocs = [];
 if (state.customCocs.length === 0) state.customCocs.push({ name: '', checked: false });
 renderCustomCocs();
-syncToolbarBadge();
 
 if (window.innerWidth <= 768) toggleSidebar(false);
 
-document.getElementById('fdep-id').addEventListener('input', () => renderInfoOverlay());
+document.getElementById('fdep-id').addEventListener('input', function() {
+    const hasId = this.value.trim().length > 0;
+    state.hideInfo = !hasId;
+    const chk = document.getElementById('hide-info-toggle');
+    if (chk) chk.checked = !hasId;
+    renderInfoOverlay();
+    scheduleAutosave();
+});
 
-if (state.imageUri) {
-    if (!Array.isArray(state.highlights)) state.highlights = [];
-    if (!Array.isArray(state.cocBoxes))   state.cocBoxes   = [];
-    (state.comments || []).forEach(c => { if (c.fontSize == null) c.fontSize = 14; });
-    if (state.hideLegend == null) state.hideLegend = false;
-    _cidCounter = state.comments.reduce((m, c) => Math.max(m, (c._cid || 0) + 1), 1);
-    _hidCounter = state.highlights.reduce((m, h) => Math.max(m, (h._hid || 0) + 1), 1);
-    _bidCounter = state.cocBoxes.reduce((m, b) => Math.max(m, (b._bid || 0) + 1), 1);
-    if (state.fdepId) document.getElementById('fdep-id').value = state.fdepId;
-    document.getElementById('tally-hide-toggle').checked  = (state.showTally === false);
-    document.getElementById('hide-cocs-toggle').checked   = (state.hideCocs === true);
-    document.getElementById('hide-info-toggle').checked   = (state.hideInfo === true);
-    document.getElementById('hide-legend-toggle').checked = (state.hideLegend === true);
+(async function restoreSessionOnBoot() {
+    if (state.imageUri) {
+        applyRestoredSessionData(state, null);
+        scheduleAutosave(true);
+        return;
+    }
+    try {
+        const saved = await _readAutosaveFromDb();
+        if (saved && saved.state && saved.state.imageUri) {
+            applyRestoredSessionData(saved.state, saved.ui || null);
+            const t = saved.savedAt
+                ? new Date(saved.savedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                : '';
+            _setAutosaveBadge('saved', t ? `Restored (${t})` : 'Session restored');
+            showToast('Previous session restored automatically', 'success');
+        }
+    } catch (err) {
+        console.warn('Could not read autosave:', err);
+    }
+})();
 
-    const restoredIconSize = state.iconSize || (state.points[0] && state.points[0].size) || 15;
-    setAllIconSize(restoredIconSize, true, true);
-    if (state.fontSize) updateFontSize(state.fontSize, true, true);
-
-    setStatus('✓ Session restored.', false);
-    document.getElementById('map-placeholder').style.display = 'none';
-    document.getElementById('floating-toolbar').classList.add('visible');
-    loadMap();
-}
+window.addEventListener('beforeunload', () => {
+    if (state.imageUri && !_isRestoringSession) {
+        try {
+            _writeAutosaveToDb(captureFullSessionSnapshot());
+        } catch (_) { /* ignore */ }
+    }
+});
 </script>
 </body>
 </html>
